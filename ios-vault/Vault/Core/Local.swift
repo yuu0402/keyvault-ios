@@ -552,6 +552,7 @@ struct LocalCheck: Sendable {
         }
         let missed: [String: Any] = ["state": "unknown", "display": "余额没查到", "checked_at": stamp]
         var accepted = false
+        var silent = false
 
         if Self.under(host, "deepseek.com") {
             let (status, doc) = await get("https://api.deepseek.com/user/balance", item)
@@ -613,6 +614,7 @@ struct LocalCheck: Sendable {
                 } else { out["quota"] = missed }
             } else {
                 // No answer at all is a miss to retry, not a site without the endpoint.
+                silent = status == 0
                 out["quota"] = status == 0 ? missed : ["state": "unsupported", "display": "本地模式查不了额度", "checked_at": stamp]
             }
         }
@@ -632,7 +634,7 @@ struct LocalCheck: Sendable {
             } else if refused == nil {
                 refused = Self.refusal(status, doc)
             }
-        } else {
+        } else if !silent {
             // A relay: reading its model list is free and shows the key is accepted, not that calls work.
             let api = base == root ? base + "/v1" : base
             let (status, doc) = await get(api + "/models", item)

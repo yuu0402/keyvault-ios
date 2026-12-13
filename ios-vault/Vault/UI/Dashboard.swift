@@ -660,7 +660,9 @@ struct LibraryView: View {
                                     Text("找到 \(hits.count + logins.count + others.count) 条")
                                         .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
-                                    if (side == 0 || side == 4) && model.items.contains(where: { $0.kind == .note }) {
+                                    // Offered when nothing else turned up, or among the notes themselves.
+                                    if (inNotes || side == 4 || hits.isEmpty && logins.isEmpty && others.isEmpty)
+                                        && (side == 0 || side == 4) && model.items.contains(where: { $0.kind == .note }) {
                                         Toggle("也搜备注正文（只在本机）", isOn: $inNotes).font(.subheadline).padding(.horizontal, 6)
                                     }
                                 } else if side < 3 && (Shelf.keys(model.keys).count >= 4 || only != nil) {
@@ -686,6 +688,7 @@ struct LibraryView: View {
                     .background(Palette.canvas)
                     .refreshable { await model.refreshAll() }
                     .onChange(of: side) { _, _ in only = nil; open = [] }
+                    .onChange(of: search) { _, value in if value.isEmpty { inNotes = false } }
                     .onAppear {
                         #if targetEnvironment(simulator)
                         openLaunchScreen(scroll)
@@ -867,7 +870,7 @@ struct LibraryView: View {
                                 .foregroundStyle(.secondary).frame(width: 14)
                         }
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain).disabled(forced)
+                }.buttonStyle(.plain).allowsHitTesting(!forced)
                 Menu {
                     if let pick {
                         Button("复制 " + Simple.named(pick), systemImage: "doc.on.doc") { Task { await model.copyKey(pick) } }

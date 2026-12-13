@@ -663,11 +663,11 @@ struct TestView: View {
                 }
             }
         } else {
-            EmptyNote(symbol: "shield.lefthalf.filled", title: "暂无可靠推荐", detail: "中转站需近 7 天指纹吻合，官方需短题成功。可疑、降级、不可用或过期均不推荐。")
+            EmptyNote(symbol: "shield.lefthalf.filled", title: "暂无可靠推荐", detail: "中转站需近 7 天身份核对吻合，官方需短题成功。可疑、降级、不可用或过期均不推荐。")
             Button("去全体测速") { model.benchPage = "race" }.buttonStyle(.borderedProminent)
         }
         SectionTitle(title: "近 7 天 · 线路评分")
-        Text("近 10 次短题（无短题时用指纹实测）成功率占 50 分，耗时中位数占 30 分（3 秒起为零），完整核验符合加 20 分，仅短题符合加 12 分。单测只作参考。")
+        Text("近 10 次短题（无短题时用身份核对的实测）成功率占 50 分，耗时中位数占 30 分（3 秒起为零），完整核验符合加 20 分，仅短题符合加 12 分。单测只作参考。")
             .font(.caption).foregroundStyle(.secondary)
         ForEach(lines) { line in
             Card(padding: 12) {
@@ -824,7 +824,7 @@ struct SettingsView: View {
                             Stepper("到期前 \(prefs.expiryDays) 天", value: $prefs.expiryDays, in: 0...3650)
                             Toggle("后端通知", isOn: $prefs.macNotify)
                         }
-                        Text(model.localOnly ? "仅本地模式，不访问服务商。" : "首页每分钟同步后端记录。模型指纹仅在手动测试时运行，余额刷新不会触发。")
+                        Text(model.localOnly ? "仅本地模式，不访问服务商。" : "首页每分钟同步后端记录。核对模型身份只在手动点时运行，余额刷新不会触发。")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button("保存设置") {
                             let updated = prefs

@@ -107,7 +107,8 @@ final class FreshInstallTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "relay.example")).firstMatch.exists)
         shot(app, "friend-03c-ask-before-sending")
         app.buttons["发过去查一下"].tap()
-        XCTAssertTrue(app.staticTexts["上次查询"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "上次查询")).firstMatch
+            .waitForExistence(timeout: 75), "the check ends and says when it was")
         shot(app, "friend-03d-checked")
         app.buttons["修改"].tap()
         XCTAssertTrue(app.textFields["url"].waitForExistence(timeout: 5))

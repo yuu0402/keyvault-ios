@@ -548,12 +548,12 @@ struct BenchLine: Identifiable {
         if let unavailable { reason = unavailable }
         else if denied { reason = auth?.summary ?? "验权失败" }
         else if let fp, fp.risk || fp.verdict != "match" { reason = fp.summary }
-        else if item.isRelay && !current { reason = "缺少近 7 天的模型指纹，请重新识别" }
+        else if item.isRelay && !current { reason = "近 7 天没核对过模型身份，请重新核对" }
         else if let last = fresh.last(where: { $0.kind != "probe" || fp != nil }), !last.ok {
             reason = last.reason
         } else if rate < 0.8 && !recent.isEmpty {
             reason = "成功率不足 80% · " + (evidence?.reason ?? "")
-        } else { reason = fp?.summary ?? evidence?.reason ?? "需要短题测速或指纹识别" }
+        } else { reason = fp?.summary ?? evidence?.reason ?? "需要短题测速或核对模型身份" }
         let quality = flag == "match" ? (full == nil && fp == nil ? 12.0 : 20.0) : 0
         let speed = 30 * max(0, 1 - Double(ms ?? 3000) / 3000)
         score = Int((50 * rate + speed + quality).rounded())
