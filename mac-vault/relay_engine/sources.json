@@ -1,0 +1,104 @@
+{
+  "veridrop": {
+    "commit": "ef4c075d7174814a1c957bc2e1db33e1f8283a00",
+    "archive": "58ba719ddf89765777b13c5d090ee294e4a336b929113e7093c3c27473995caa",
+    "files": {
+      "LICENSE": [
+        "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "../THIRD_PARTY_NOTICES.md",
+        "b9597d527e675aec929055be3b1c5aceada19aafadeff10f470ff3b30fa9da29"
+      ],
+      "src/relay_detector/core/detectors_base.py": [
+        "a7745af03c97b6cadf1b7ce12c4ec249398ef58ee4bd404484a4ad4084442d0d",
+        "relay_detector/core/detectors_base.py",
+        "2688ce7a4374eefb374f742b91c000738f1f276b772cce07aa8790122f3c6c77"
+      ],
+      "src/relay_detector/core/models.py": [
+        "7efdbb60c84f4067c610b8940f7ddf6b35c5dca6198df9268677ac8d3fcf05b3",
+        "relay_detector/core/models.py",
+        "d04b16a2702e7f8eb49867811ac6074aa1a2a18a152065842f1ad1a9cc89346e"
+      ],
+      "src/relay_detector/core/scorer.py": [
+        "1c206915cd5f6797bcc002be8bcd0a33e90bb14ac12e1b8be43cd62e1fccf49f",
+        "relay_detector/core/scorer.py",
+        "1c206915cd5f6797bcc002be8bcd0a33e90bb14ac12e1b8be43cd62e1fccf49f"
+      ],
+      "src/relay_detector/protocols/anthropic/config.py": [
+        "ace43affbd6ded2edcbdfc4243db2d1d815d298e2a3c22c25dd670e9aa2df7c1",
+        "relay_detector/protocols/anthropic/config.py",
+        "6861e3546e9bac8267f1088747de87b46a28d50e317be0b77539192cb704aebb"
+      ],
+      "src/relay_detector/protocols/anthropic/detectors/base.py": [
+        "0de19fd157f6e9b5733d7b353ad153acf8af0b077b4c78d3b60472380f849feb",
+        "relay_detector/protocols/anthropic/detectors/base.py",
+        "0de19fd157f6e9b5733d7b353ad153acf8af0b077b4c78d3b60472380f849feb"
+      ],
+      "src/relay_detector/protocols/anthropic/detectors/consistency.py": [
+        "4f064e0b8e4ad9da5953a53f2e48f382d62abc49b32ae39444763869068232e8",
+        "relay_detector/protocols/anthropic/detectors/consistency.py",
+        "4f064e0b8e4ad9da5953a53f2e48f382d62abc49b32ae39444763869068232e8"
+      ],
+      "src/relay_detector/protocols/anthropic/detectors/identity.py": [
+        "ab4f9f53f0d6afeacccfc8b565b11ada950d7fe8d6577d2e7434c313c950227e",
+        "relay_detector/protocols/anthropic/detectors/identity.py",
+        "ab4f9f53f0d6afeacccfc8b565b11ada950d7fe8d6577d2e7434c313c950227e"
+      ],
+      "src/relay_detector/protocols/openai/config.py": [
+        "9f729c56d1b2bad1ed09f404a65f0bbf3abaf7e7ca2684becd9aec604dd2cc81",
+        "relay_detector/protocols/openai/config.py",
+        "20f708cf4b1511d182f881b8c824af324645a5c3fe0de9dcdae14beba45a6d05"
+      ],
+      "src/relay_detector/protocols/openai/detectors/base.py": [
+        "da19bfa9619e34e3be220465d7b5ac5d8f18d509986d5ddb55b988a8e6de67ef",
+        "relay_detector/protocols/openai/detectors/base.py",
+        "da19bfa9619e34e3be220465d7b5ac5d8f18d509986d5ddb55b988a8e6de67ef"
+      ],
+      "src/relay_detector/protocols/openai/detectors/model_consistency.py": [
+        "9e65cb3888dc6e65a52f267dbd3e487ea778def2672d524e522fc7372d5196e8",
+        "relay_detector/protocols/openai/detectors/model_consistency.py",
+        "9e65cb3888dc6e65a52f267dbd3e487ea778def2672d524e522fc7372d5196e8"
+      ],
+      "src/relay_detector/protocols/gemini/config.py": [
+        "75ce224ca4e47a7ab9e23482794708c5ed557735e6f8dbf24fd0e178efaf4728",
+        "relay_detector/protocols/gemini/config.py",
+        "1e624e319aa1bbe20448be051f833643af5f1a5b5a5e74ff1b34008a77e048f6"
+      ],
+      "src/relay_detector/protocols/gemini/detectors/base.py": [
+        "086dbbef28b4cbd587cd3bf3c139d86ff6e0955854527c2fbb2e61863f37e042",
+        "relay_detector/protocols/gemini/detectors/base.py",
+        "086dbbef28b4cbd587cd3bf3c139d86ff6e0955854527c2fbb2e61863f37e042"
+      ],
+      "src/relay_detector/protocols/gemini/detectors/model_info.py": [
+        "cc8defa10526f4ee32e6ccbbb1dcc3dbab05db3689b2286c4dfd8bfe25d0ca3f",
+        "relay_detector/protocols/gemini/detectors/model_info.py",
+        "cc8defa10526f4ee32e6ccbbb1dcc3dbab05db3689b2286c4dfd8bfe25d0ca3f"
+      ],
+      "src/relay_detector/protocols/gemini/detectors/protocol.py": [
+        "be086d0ead765ac334c78de839c4b0f46fe9304098afc6c59a1f802ae0e84616",
+        "relay_detector/protocols/gemini/detectors/protocol.py",
+        "7a6616c8878ba89bc3fa72f8600835ddf3c71fdd98fe98f8c79acfd833b452a1"
+      ],
+      "src/relay_detector/protocols/gemini/detectors/utils.py": [
+        "d5737f969387edba71e37203cbbfa66b424a47516eebabd33477d17bef563784",
+        "relay_detector/protocols/gemini/detectors/utils.py",
+        "d5737f969387edba71e37203cbbfa66b424a47516eebabd33477d17bef563784"
+      ]
+    }
+  },
+  "claude-detector": {
+    "commit": "c3c7d74c80529f8a62f6ffc59e89de3a5efd3c33",
+    "archive": "7f13aced86d1f0b9b5aab28cb85220c7c82e534219d3a4c191d18b08d4ac4ba8",
+    "files": {
+      "LICENSE": [
+        "d57f3f61db736e0b8314e4adb07628d9834afa58a541142eea9a34a9e869a98f",
+        "../THIRD_PARTY_NOTICES.md",
+        "b9597d527e675aec929055be3b1c5aceada19aafadeff10f470ff3b30fa9da29"
+      ],
+      "src/lib/probes.ts": [
+        "db21e4045f4f129795c6f6c7bbe2c172d6ba3d0a09c96ed25ffb569bd617f107",
+        "reasoning.js",
+        "18ff4de88af5b58232b4ae567d15718ac46792f9c71dcfe8b72e3bf3dc4188fa"
+      ]
+    }
+  }
+}
