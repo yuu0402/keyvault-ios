@@ -93,6 +93,10 @@ enum Haptics {
             arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil
         }
         let env = ProcessInfo.processInfo.environment
+        if env["VAULT_SIM_NEW_PHONE"] != nil {
+            try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "local-vault.bin"))
+            try? PairingKeychain(host: "recovery-code").clear()
+        }
         local = Self.localVault()
         if let port = env["VAULT_SIM_LIVE_PORT"].flatMap(Int.init), let token = env["VAULT_SIM_TOKEN"],
            let origin = VaultOrigin(loopbackPort: port), let local {
@@ -283,11 +287,12 @@ enum Haptics {
         refreshing = true
         if !loaded, !isDemo { connection = .checking }
         defer { if epoch == generation { refreshing = false } }
+        let first = !loaded
         do {
             let hybrid = service as? HybridVault
-            // Its own items are readable at once; a slow or dead backend must not stand in front of them.
+            // Its own items are readable at once, even when there are none; a slow or dead backend stands behind them.
             var early = false
-            if !loaded, let hybrid, hybrid.remote != nil, let mine = try? await hybrid.local.overview(), !mine.items.isEmpty {
+            if !loaded, let hybrid, hybrid.remote != nil, let mine = try? await hybrid.local.overview() {
                 guard epoch == generation else { return }
                 overview = mine
                 loaded = true
@@ -299,9 +304,13 @@ enum Haptics {
                 // Keep what was last read from the backend rather than making it vanish.
                 fresh.items = overview.items.filter { !$0.isPhoneOwn } + fresh.items
             }
+            // Read once more with nothing to wait for before it is shown: a save made meanwhile is in it.
+            if let hybrid, let mine = try? hybrid.local.store.items().map({ try $0.view() }) {
+                fresh.items = fresh.items.filter { !$0.isPhoneOwn } + mine
+            }
             overview = fresh
             #if targetEnvironment(simulator)
-            if !loaded, let pick = fresh.items.first(where: { $0.probe.verdict == "suspect" })
+            if first, let pick = fresh.items.first(where: { $0.probe.verdict == "suspect" })
                 ?? fresh.items.first(where: { $0.isKey && !$0.missingURL }) {
                 if let screen = launchScreen, let key = fresh.items.first(where: { $0.quota.vendor == screen }) {
                     homePath = [key.id]
@@ -632,6 +641,11 @@ enum Haptics {
         await checkLocal(item.id)
     }
 
+    func stopPulling(_ item: KeyItem) {
+        do { if let updated = try local?.revoke(id: item.id) { replace(updated) } }
+        catch { show(.failure, VaultFault.message(for: error)) }
+    }
+
     private func checkLocal(_ id: String) async {
         await perform("usable:" + id, phoneOnly: true) { service in
             self.replace(try await service.check(id: id, what: ["usable"], model: nil))
@@ -684,6 +698,14 @@ enum Haptics {
 
     private var recoveryStore: PairingKeychain { PairingKeychain(host: "recovery-code") }
     var recoveryCode: String? { try? recoveryStore.read() }
+    private(set) var hasRecoveryCode = false
+    func lookForRecoveryCode() { hasRecoveryCode = recoveryCode != nil }
+
+    func copyRecoveryCode() {
+        guard let code = recoveryCode else { show(.failure, "这台手机里读不到恢复码"); return }
+        do { try DeviceSecurity.publish(code, as: .secret); show(.success, "恢复码已复制，存到别处；2 分钟后清掉") }
+        catch { show(.failure, VaultFault.message(for: error)) }
+    }
 
     /// What the backend holds now against what the phone would put there. Read before asking.
     func backupPlan() async -> Backup.Plan? {
@@ -706,6 +728,7 @@ enum Haptics {
             guard !items.isEmpty else { return }
             let code = recoveryCode ?? Backup.newCode()
             try recoveryStore.save(code)
+            hasRecoveryCode = true
             _ = try await remote.backup(["blob": try Backup.seal(items, code: code), "count": items.count])
             show(.success, "已备份 \(items.count) 条，恢复码请另外保存好")
         } catch { show(.failure, VaultFault.message(for: error)) }
@@ -724,6 +747,7 @@ enum Haptics {
             let items = try Backup.open(held.blob, code: code)
             let changed = try local.store.change { Backup.merge(items, into: &$0) }
             try recoveryStore.save(code)
+            hasRecoveryCode = true
             show(.success, "取回了 \(changed) 条")
             await reload(quiet: true)
         } catch { show(.failure, VaultFault.message(for: error)) }
@@ -763,7 +787,8 @@ enum Haptics {
     func copyKey(_ item: KeyItem) async {
         let what = item.kind == .password ? "密码" : item.kind == .note ? "内容" : "Key"
         let kind: Clip.Kind = item.kind == .apiKey ? .key : .secret
-        await copySecret(item, as: kind, done: "已复制 \(item.displayName) 的\(what)") { Clip.key($0) }
+        let which = item.kind == .apiKey ? item.displayName + " 尾号 " + item.tail : item.displayName
+        await copySecret(item, as: kind, done: "已复制 \(which) 的\(what)") { Clip.key($0) }
     }
 
     /// Only for showing on screen at the owner's request.

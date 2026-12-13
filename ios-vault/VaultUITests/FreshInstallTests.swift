@@ -110,6 +110,14 @@ final class FreshInstallTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "上次查询")).firstMatch
             .waitForExistence(timeout: 75), "the check ends and says when it was")
         shot(app, "friend-03d-checked")
+        // The yes to asking again on a pull can be taken back.
+        let pull = app.switches["pull-allowed"]
+        XCTAssertTrue(pull.waitForExistence(timeout: 5))
+        pull.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "只有点了才联网")).firstMatch
+            .waitForExistence(timeout: 5))
+        XCTAssertFalse(pull.exists)
+        shot(app, "friend-03d2-pull-off")
         app.buttons["修改"].tap()
         XCTAssertTrue(app.textFields["url"].waitForExistence(timeout: 5))
         shot(app, "friend-03e-key-edit")
@@ -205,6 +213,25 @@ final class OwnerWalkTests: XCTestCase {
         for _ in 0..<5 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
+    private func copiesWhatItNames(_ app: XCUIApplication, _ name: String) {
+        let tile = app.buttons["tile-copy"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        guard let mark = tile.label.range(of: "尾号 ") else {
+            XCTAssertFalse(tile.isEnabled, "with nothing to name there is nothing to copy")
+            shot(app, name)
+            return
+        }
+        let tail = String(tile.label[mark.upperBound...].prefix(4))
+        tile.tap()
+        let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已复制")).firstMatch
+        // A tap while the menu is still folding away only closes it; tapping again changes nothing about which key.
+        if !said.waitForExistence(timeout: 3) { tile.tap() }
+        XCTAssertTrue(said.waitForExistence(timeout: 5), "nothing was copied for \(tail)")
+        XCTAssertTrue(said.label.contains("尾号 " + tail + " 的"), "named \(tail) but said: \(said.label)")
+        shot(app, name)
+    }
+
     func testOwnerWalk() throws {
         let environment = ProcessInfo.processInfo.environment
         try XCTSkipUnless(environment["VAULT_SIM_TOKEN"] != nil, "requires a disposable test backend")
@@ -280,6 +307,19 @@ final class OwnerWalkTests: XCTestCase {
         app.tabBars.buttons["总览"].tap()
         XCTAssertTrue(app.buttons["换一把"].waitForExistence(timeout: 5))
         shot(app, "boss-11-overview")
+        // Pick by model, then by another model: each time the tail on the tile is the tail that gets copied.
+        for (n, want) in ["GPT", "Claude", "国产"].enumerated() {
+            app.buttons["换一把"].tap()
+            let kind = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "想用哪类")).firstMatch
+            XCTAssertTrue(kind.waitForExistence(timeout: 5))
+            kind.tap()
+            XCTAssertTrue(app.buttons[want].waitForExistence(timeout: 5))
+            app.buttons[want].tap()
+            copiesWhatItNames(app, "boss-11b\(n)-copy-\(want)")
+        }
+        app.buttons["换一把"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "想用哪类")).firstMatch.tap()
+        app.buttons["都行"].tap()
         app.staticTexts["lime-relay"].firstMatch.press(forDuration: 1.0)
         shot(app, "boss-12-long-press-copied")
         app.buttons["换一把"].tap()
@@ -288,6 +328,7 @@ final class OwnerWalkTests: XCTestCase {
         shot(app, "boss-13-switch-menu")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kimi")).firstMatch.tap()
         shot(app, "boss-14-switched")
+        copiesWhatItNames(app, "boss-14b-copied-the-switched-one")
 
         // Backing up: nothing of the phone's own, nothing to overwrite the backend with.
         app.tabBars.buttons["设置"].tap()
@@ -312,6 +353,36 @@ final class OwnerWalkTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已备份 1 条")).firstMatch
             .waitForExistence(timeout: 20))
         shot(app, "boss-15d-backed-up")
+        // Without leaving the page: the code can be saved right away.
+        let save = app.buttons["save-recovery"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertTrue(save.isEnabled && save.isHittable, "the recovery code is one tap away after the first backup")
+        save.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "恢复码已复制")).firstMatch
+            .waitForExistence(timeout: 5))
+        shot(app, "boss-15e-recovery-code-saved")
+
+        // A new phone: nothing on it, no code remembered. The copied code brings everything back.
+        app.terminate()
+        app.launchEnvironment["VAULT_SIM_NEW_PHONE"] = "1"
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["设置"].tap()
+        let field = app.secureTextFields["recovery-field"]
+        reveal(app, field)
+        field.tap()
+        field.press(forDuration: 1.2)
+        let paste = app.menuItems.matching(NSPredicate(format: "label IN %@", ["粘贴", "Paste"])).firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        field.typeText("\n")  // puts the keyboard away
+        let restore = app.buttons["从后端取回"]
+        for _ in 0..<3 where !(restore.exists && restore.isHittable) { app.swipeDown() }
+        restore.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "取回了 1 条")).firstMatch
+            .waitForExistence(timeout: 20))
+        shot(app, "boss-15f-new-phone-restored")
+        app.launchEnvironment["VAULT_SIM_NEW_PHONE"] = nil
 
         // A dead key: searched by its last four, and its page offers one that works.
         app.tabBars.buttons["资产库"].tap()

@@ -142,8 +142,14 @@ struct Detail: View {
                 Text("\(item.label) · 尾号 \(tail)\n只读余额和模型列表，不发对话、不计费。同意后，下拉刷新会照样再查这一把。")
             }
             if let at = item.usable?.at ?? item.quota.checkedAt { LabeledContent("上次查询", value: Ago.text(at)) }
+            if item.pullAllowed {
+                Toggle("下拉时自动再查", isOn: Binding(get: { true }, set: { if !$0 { model.stopPulling(item) } }))
+                    .accessibilityIdentifier("pull-allowed")
+            }
         } footer: {
-            Text(hosts.isEmpty ? "接口地址要是 https 开头才能查。" : "只有点了才联网，发给 \(hosts)。")
+            Text(hosts.isEmpty ? "接口地址要是 https 开头才能查。"
+                 : item.pullAllowed ? "已允许下拉时查询，发给 \(hosts)。关掉就只在你点上面时才查。"
+                 : "只有点了才联网，发给 \(hosts)。")
         }
     }
 
@@ -248,7 +254,9 @@ struct Detail: View {
     }
 
     private func detailPage(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        // A second-level page is not in a navigation path, so it drops the last page's message itself.
         Page(model: model) { content() }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .onAppear { model.clearToast(olderThan: 0) }
     }
 
     /// Account and placeholder lines keep their short card.

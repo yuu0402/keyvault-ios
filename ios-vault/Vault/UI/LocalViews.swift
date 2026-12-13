@@ -57,7 +57,8 @@ struct LocalForm: View {
                             if row.unclear && row.url.isEmpty {
                                 Text("分不清对应哪个网址，请自己填。").font(.footnote).foregroundStyle(Palette.warn)
                             }
-                            Toggle("网址和这把对得上", isOn: $row.confirmed)
+                            // Without an address there is nothing to check, only something to save.
+                            Toggle(row.url.isEmpty ? "暂不填地址，仅保存" : "网址和这把对得上", isOn: $row.confirmed)
                         }
                     }
                 } else {
@@ -281,7 +282,7 @@ struct BackendSection: View {
             // A new phone's first job is to get its things back, so that comes first.
             Section {
                 SecureField("换手机时：粘贴恢复码", text: $code).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    .vaultField()
+                    .vaultField().accessibilityIdentifier("recovery-field")
                 Button("从后端取回") { Task { await model.restoreFromBackend(code: code); code = "" } }
                 Button("取回上一版备份") { Task { await model.restoreFromBackend(code: code, previous: true); code = "" } }
             } footer: { Text("只补上缺的、换成更新的那份，不删本机任何东西。") }
@@ -293,16 +294,17 @@ struct BackendSection: View {
                         if held.allowed { Button("确认备份") { Task { await model.backupToBackend() } } }
                         Button("取消", role: .cancel) {}
                     } message: { held in Text(held.message) }
-                if let saved = model.recoveryCode {
-                    Button("复制恢复码") {
-                        do { try DeviceSecurity.publish(saved, as: .secret); model.show(.success, "恢复码已复制，2 分钟后清掉") }
-                        catch { model.show(.failure, VaultFault.message(for: error)) }
-                    }
+                // Appears the moment there is a code to save, on the page the backup was made from.
+                if model.hasRecoveryCode {
+                    Button("保存恢复码（复制后另存）", systemImage: "key.horizontal") { model.copyRecoveryCode() }
+                        .fontWeight(.semibold).accessibilityIdentifier("save-recovery")
                 }
             } footer: {
                 Text(model.ownItems.isEmpty ? "本机还没有自己的条目，没东西可备份。"
-                     : "备份先在手机上加密，后端只存密文。恢复码丢了就打不开，请另外保存。")
+                     : model.hasRecoveryCode ? "换手机只有靠恢复码才能打开备份：现在复制，存到别处。后端只存密文。"
+                     : "备份先在手机上加密，后端只存密文。")
             }
+            .onAppear { model.lookForRecoveryCode() }
         }
     }
 

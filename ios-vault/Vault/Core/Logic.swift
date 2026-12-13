@@ -1039,9 +1039,9 @@ enum Simple {
         return (model, light == .green ? 1 : 3)
     }
 
-    /// One per site: money-backed vendors, then good relays, then the rest.
-    static func recommend(_ items: [KeyItem], want: Want, limit: Int = 3) -> [KeyItem] {
-        let ranked = items.filter { $0.isKey && !$0.missingURL }.compactMap { item -> (KeyItem, Int, Int, Int)? in
+    /// Every key that works and serves what is wanted, best first. The home tile, its menu and the copy all use this.
+    static func candidates(_ items: [KeyItem], want: Want) -> [KeyItem] {
+        items.filter { $0.isKey && !$0.missingURL }.compactMap { item -> (KeyItem, Int, Int, Int)? in
             guard let pick = offer(item, want) else { return nil }
             let speed = item.usable?.models.first { $0.name == pick.model }?.speed ?? 0
             return (item, pick.tier, item.stability?.rank ?? Steady.untested, speed)
@@ -1052,9 +1052,24 @@ enum Simple {
             let x = ($0.1, $0.2, -($0.0.quota.remaining ?? 0), $0.3), y = ($1.1, $1.2, -($1.0.quota.remaining ?? 0), $1.3)
             if x != y { return x < y }
             return ($0.0.displayName, $0.0.maskedKey) < ($1.0.displayName, $1.0.maskedKey)
-        }
+        }.map(\.0)
+    }
+
+    /// One per site, the best of each.
+    static func recommend(_ items: [KeyItem], want: Want, limit: Int = 3) -> [KeyItem] {
         var seen = Set<String>()
-        return Array(ranked.map(\.0).filter { seen.insert($0.hostText).inserted }.prefix(limit))
+        return Array(candidates(items, want: want).filter { seen.insert($0.hostText).inserted }.prefix(limit))
+    }
+
+    /// What the tile shows and copies: the picked key while it still qualifies, else the best one, else nothing.
+    static func choice(_ items: [KeyItem], want: Want, picked: String) -> KeyItem? {
+        let all = candidates(items, want: want)
+        return all.first { $0.id == picked } ?? all.first
+    }
+
+    /// Keys nobody has tried: listed apart, to open and look at, never to copy from the tile.
+    static func untried(_ items: [KeyItem]) -> [KeyItem] {
+        items.filter { $0.isKey && !$0.missingURL && $0.state.kind == .unverified }
     }
 
     /// Other keys of the same site that can be taken instead, proven ones first. A key that failed is left out.
@@ -1492,6 +1507,35 @@ enum Shelf {
 
     static func counts(_ keys: [KeyItem]) -> [Bucket: Int] {
         keys.reduce(into: [:]) { $0[bucket($1.state), default: 0] += 1 }
+    }
+
+    /// What the library shows for one category, filter and search. The count and the rows come from this alone.
+    struct Results {
+        var official: [Group] = []
+        var relay: [Group] = []
+        var logins: [KeyItem] = []
+        var others: [KeyItem] = []
+        var count: Int { (official + relay).reduce(0) { $0 + $1.rows.count } + logins.count + others.count }
+        var isEmpty: Bool { count == 0 }
+    }
+
+    /// `side`: 0 everything, 1 official, 2 relays, 3 logins, 4 other. A state filter is about keys only.
+    static func results(_ items: [KeyItem], side: Int, only: Bucket?, search: String, inNotes: Bool) -> Results {
+        var out = Results()
+        if side == 0 || side == 1 { out.official = groups(items.filter(\.isKey), official: true, only: only, search: search) }
+        if side == 0 || side == 2 { out.relay = groups(items.filter(\.isKey), official: false, only: only, search: search) }
+        guard only == nil else { return out }
+        // Passwords and tokens are never searched; a note's text only when asked.
+        func found(_ kinds: [KeyItem.Kind]) -> [KeyItem] {
+            items.filter { item in
+                kinds.contains(item.kind) && (search.isEmpty
+                    || ([item.label, item.username, item.baseURL] + item.tags).contains { $0.localizedCaseInsensitiveContains(search) }
+                    || inNotes && item.kind == .note && item.note.localizedCaseInsensitiveContains(search))
+            }.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+        }
+        if side == 0 || side == 3 { out.logins = found([.password, .account]) }
+        if side == 0 || side == 4 { out.others = found([.token, .note]) }
+        return out
     }
 
     /// The key a group's menu may offer to copy: the first of the rows on screen that works, or none.

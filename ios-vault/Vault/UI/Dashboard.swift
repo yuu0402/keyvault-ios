@@ -96,9 +96,12 @@ struct HomeView: View {
 
     /// The key to take right now, and a way to take another.
     private func copyTile(_ keys: [KeyItem]) -> some View {
+        // One list for the label, the menu and the copy: keys that work and serve the chosen kind.
+        let all = Simple.candidates(keys, want: want)
+        let item = Simple.choice(keys, want: want, picked: picked)
         let picks = Simple.recommend(keys, want: want, limit: 12)
-        let item = picks.first { $0.id == picked } ?? keys.first { $0.id == picked && $0.state.usable } ?? picks.first
-        let spares = item.map { Simple.siblings(of: $0, in: keys) } ?? []
+        let spares = all.filter { $0.hostText == item?.hostText && $0.id != item?.id }
+        let untried = Simple.untried(keys)
         return ZStack(alignment: .topTrailing) {
             Button {
                 if let item { Task { await model.copyKey(item) } }
@@ -113,7 +116,7 @@ struct HomeView: View {
                     }
                     Spacer(minLength: 4)
                     Text("复制 Key").font(.title2.weight(.bold))
-                    Text(item.map { $0.displayName + " · 尾号 " + $0.tail } ?? "现在没有能用的")
+                    Text(item.map { $0.displayName + " · 尾号 " + $0.tail } ?? (want == .all ? "现在没有能用的" : "没有能用的 " + want.title))
                         .font(.subheadline.weight(.semibold)).lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -122,7 +125,7 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Metric.radius, style: .continuous))
             }
-            .buttonStyle(PressStyle()).disabled(item == nil || !model.canAct)
+            .buttonStyle(PressStyle()).disabled(item == nil || !model.canAct).accessibilityIdentifier("tile-copy")
             Menu {
                 Picker("想用哪类", selection: $want) {
                     ForEach(Simple.Want.allCases) { Text($0.title).tag($0) }
@@ -140,8 +143,15 @@ struct HomeView: View {
                         Button { picked = other.id } label: {
                             // Here the vendor is the choice; the tail says which of its keys.
                             let name = other.displayName + " · 尾号 " + other.tail
-                            if other.id == item?.id { Label(name, systemImage: "checkmark") }
+                            if other.hostText == item?.hostText { Label(name, systemImage: "checkmark") }
                             else { Text(name) }
+                        }
+                    }
+                }
+                if !untried.isEmpty {
+                    Section("还没测过（点开查看）") {
+                        ForEach(untried.prefix(5)) { other in
+                            Button(other.displayName + " · 尾号 " + other.tail) { model.homePath.append(other.id) }
                         }
                     }
                 }
@@ -249,6 +259,11 @@ struct HomeView: View {
 struct OfflineLine: View {
     let model: AppModel
     var body: some View {
+        // The phone's own things are on screen while the backend is still being asked.
+        if model.connection == .checking && model.loaded {
+            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("正在连后端…") }
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
         if let note = model.offlineNote {
             Button(note + " · 重试", systemImage: "wifi.exclamationmark") { Task { await model.reload() } }
                 .font(.subheadline).foregroundStyle(Palette.warn)
@@ -645,8 +660,7 @@ struct LibraryView: View {
         NavigationStack(path: $model.libraryPath) {
             ConnectionGate(model: model) {
                 let keys = Shelf.keys(model.keys).filter { side == 0 || side < 3 && $0.isDirect == (side == 1) }
-                let logins = side == 0 || side == 3 ? credentials([.password, .account]) : []
-                let others = side == 0 || side == 4 ? credentials([.token, .note]) : []
+                let shown = Shelf.results(model.items, side: side, only: only, search: search, inNotes: inNotes)
                 ScrollViewReader { scroll in
                     ScrollView {
                         LazyVStack(spacing: 12) {
@@ -656,12 +670,11 @@ struct LibraryView: View {
                             } else {
                                 if !search.isEmpty {
                                     // While searching, the answer matters, not the totals.
-                                    let hits = found(official: true) + found(official: false)
-                                    Text("找到 \(hits.count + logins.count + others.count) 条")
+                                    Text("找到 \(shown.count) 条")
                                         .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
                                     // Offered when nothing else turned up, or among the notes themselves.
-                                    if (inNotes || side == 4 || hits.isEmpty && logins.isEmpty && others.isEmpty)
+                                    if (inNotes || side == 4 || shown.isEmpty)
                                         && (side == 0 || side == 4) && model.items.contains(where: { $0.kind == .note }) {
                                         Toggle("也搜备注正文（只在本机）", isOn: $inNotes).font(.subheadline).padding(.horizontal, 6)
                                     }
@@ -669,18 +682,14 @@ struct LibraryView: View {
                                     // With two or three keys the cards say it all; the totals and pills earn their place later.
                                     summary(keys)
                                 }
-                                if (only != nil || logins.isEmpty && others.isEmpty)
-                                    && Shelf.groups(keys, official: true, only: only, search: search).isEmpty
-                                    && Shelf.groups(keys, official: false, only: only, search: search).isEmpty {
+                                if shown.isEmpty {
                                     Text(search.isEmpty ? "这一类还没有东西。" : "没有找到。")
                                         .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 30)
                                 }
-                                if side == 0 || side == 1 { section("官方", official: true) }
-                                if side == 0 || side == 2 { section("中转站", official: false) }
-                                if only == nil {
-                                    list("账号", logins)
-                                    list("其它", others)
-                                }
+                                section("官方", shown.official, official: true)
+                                section("中转站", shown.relay, official: false)
+                                list("账号", shown.logins)
+                                list("其它", shown.others)
                             }
                         }
                         .padding(.horizontal, 16).padding(.bottom, 16)
@@ -688,7 +697,11 @@ struct LibraryView: View {
                     .background(Palette.canvas)
                     .refreshable { await model.refreshAll() }
                     .onChange(of: side) { _, _ in only = nil; open = [] }
-                    .onChange(of: search) { _, value in if value.isEmpty { inNotes = false } }
+                    // A search looks everywhere, so a state filter does not stay behind it.
+                    .onChange(of: search) { old, value in
+                        if old.isEmpty && !value.isEmpty { only = nil }
+                        if value.isEmpty { inNotes = false }
+                    }
                     .onAppear {
                         #if targetEnvironment(simulator)
                         openLaunchScreen(scroll)
@@ -697,7 +710,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("资产库").navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: model.keys.isEmpty ? "名称 / 网址 / 标签" : "平台 / 模型名 / 标签")
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: model.keys.isEmpty ? "名称、账号或网址" : "名称、尾号、账号或模型")
             .textInputAutocapitalization(.never).autocorrectionDisabled()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -729,15 +742,6 @@ struct LibraryView: View {
             .destinations(model)
             .sheet(isPresented: $adding) { LocalForm(model: model) }
         }
-    }
-
-    private func credentials(_ kinds: [KeyItem.Kind]) -> [KeyItem] {
-        model.items.filter { item in
-            // Passwords and tokens are never searched; a note's text only when asked.
-            kinds.contains(item.kind) && (search.isEmpty || [item.label, item.username, item.baseURL]
-                .contains { $0.localizedCaseInsensitiveContains(search) } || item.tags.contains { $0.localizedCaseInsensitiveContains(search) }
-                || inNotes && item.kind == .note && item.note.localizedCaseInsensitiveContains(search))
-        }.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
     }
 
     /// The first screen of a fresh install.
@@ -824,13 +828,7 @@ struct LibraryView: View {
         }.padding(.horizontal, 4).padding(.top, 4)
     }
 
-    private func found(official: Bool) -> [KeyItem] {
-        guard side == 0 || side == (official ? 1 : 2) else { return [] }
-        return Shelf.groups(model.keys, official: official, only: only, search: search).flatMap(\.rows)
-    }
-
-    @ViewBuilder private func section(_ title: String, official: Bool) -> some View {
-        let groups = Shelf.groups(model.keys, official: official, only: only, search: search)
+    @ViewBuilder private func section(_ title: String, _ groups: [Shelf.Group], official: Bool) -> some View {
         if !groups.isEmpty {
             // With a filter or a search the figure is for what is shown, and says so.
             let narrowed = only != nil || !search.isEmpty

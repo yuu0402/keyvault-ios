@@ -285,6 +285,8 @@ struct KeyItem: Decodable, Identifiable, Hashable {
     var lastUsedAt: Date?
     var expiresAt: Date?
     var testable = false
+    /// One of the phone's own keys the owner lets a pull ask about again.
+    var pullAllowed = false
     var keyType = "auto"
     var fingerprints: [Fingerprint] = []
     var authorization: Fingerprint?
@@ -429,7 +431,7 @@ struct KeyItem: Decodable, Identifiable, Hashable {
         case catalog = "models_status"
         case username
         case fingerprints, authorization, keyType = "key_type"
-        case runs, testable, usable, routes, stability, fingerprintToday = "fingerprint_today", stabilityPlan = "stability_plan", sizeLimit = "size_limit"
+        case runs, testable, pullAllowed = "pull_allowed", usable, routes, stability, fingerprintToday = "fingerprint_today", stabilityPlan = "stability_plan", sizeLimit = "size_limit"
         case apiBase = "api_base", duplicateOf = "duplicate_of", watchRequested = "watch_requested"
         case watch, hasBalanceToken = "has_balance_token"
         case expiresAt = "expires_at", isRelay = "is_relay", inUse = "in_use"
@@ -456,6 +458,7 @@ struct KeyItem: Decodable, Identifiable, Hashable {
         lastUsedAt = c.date(.lastUsedAt)
         expiresAt = c.date(.expiresAt)
         testable = c.value(.testable, false)
+        pullAllowed = c.value(.pullAllowed, false)
         usable = c.optional(.usable)
         routes = c.optional(.routes)
         stability = c.optional(.stability)

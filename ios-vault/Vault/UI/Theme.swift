@@ -111,7 +111,8 @@ struct BrandTile: View {
     var body: some View {
         // A relay wears its own face, not the model maker's: its site icon when there is one, else its first letter.
         let brand = !item.isKey ? nil : model != nil || item.isDirect || item.isOfficialSite ? Brand.pick(item, model: model) : nil
-        let site = item.isKey && brand == nil && !item.isOfficialSite ? SiteIcons.shared.icon(item.hostText) : nil
+        // Never for what is only on this phone: showing a list must not call anybody.
+        let site = item.isKey && !item.isPhoneOwn && brand == nil && !item.isOfficialSite ? SiteIcons.shared.icon(item.hostText) : nil
         let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         ZStack {
             if let brand {

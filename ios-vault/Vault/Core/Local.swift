@@ -96,6 +96,7 @@ struct LocalItem: Codable, Equatable {
             if out["health"] == nil { out["health"] = ["state": url.isEmpty ? "missing_url" : "unknown"] }
             // The backend's test buttons never apply: a phone's own key is read only through its own, confirmed, action.
             out["testable"] = false
+            out["pull_allowed"] = consent != nil && consent == LocalCheck.destinations(url).joined(separator: ",")
             out["is_relay"] = !Station.isOfficial(host: URL(string: url)?.host ?? "")
         }
         return try JSONDecoder().decode(KeyItem.self, from: JSONSerialization.data(withJSONObject: out))
@@ -739,6 +740,16 @@ final class LocalVault: VaultService, @unchecked Sendable {
         }
     }
 
+    /// Takes the yes back: a pull no longer asks for this key.
+    @discardableResult
+    func revoke(id: String) throws -> KeyItem {
+        try store.change { items in
+            guard let at = items.firstIndex(where: { $0.id == id }) else { throw VaultFault.notFound }
+            items[at].consent = nil
+            return try items[at].view()
+        }
+    }
+
     /// The keys the owner has agreed to, which a pull-to-refresh may read again.
     func authorized() throws -> [String] {
         try store.items().filter { $0.kind == .apiKey && !Self.stamp($0).isEmpty && $0.consent == Self.stamp($0) }.map(\.id)
@@ -797,20 +808,18 @@ final class HybridVault: VaultService, @unchecked Sendable {
     }
 
     func overview() async throws -> Overview {
+        guard let remote else { return try await local.overview() }
+        var theirs = Overview()
+        var fault: VaultFault?
+        do { theirs = try await remote.overview() }
+        catch { fault = error as? VaultFault ?? .unavailable }
+        lock.withLock { failure = fault }
+        if fault == .cancelled { throw VaultFault.cancelled }
+        // The phone's own items never wait on the backend, even when there are none yet.
         let mine = try await local.overview()
-        guard let remote else { return mine }
-        do {
-            var theirs = try await remote.overview()
-            lock.withLock { failure = nil }
-            theirs.items += mine.items
-            return theirs
-        } catch {
-            let fault = error as? VaultFault ?? .unavailable
-            lock.withLock { failure = fault }
-            // The phone's own items never wait on the backend, even when there are none yet.
-            if fault == .cancelled { throw fault }
-            return mine
-        }
+        if fault != nil { return mine }
+        theirs.items += mine.items
+        return theirs
     }
 
     func create(_ body: [String: Any]) async throws -> KeyItem { try await local.create(body) }

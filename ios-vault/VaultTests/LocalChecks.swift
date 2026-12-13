@@ -153,6 +153,7 @@ import Foundation
         print("PASS update information")
 
         try await severe()
+        try await second()
     }
 
     /// One counter-example for each thing the independent review called severe.
@@ -264,5 +265,85 @@ import Foundation
         expect(EarlierPairing.migrate(saved: nil, done: true) { .found("127.0.0.1") } == (nil, true))
         expect(Simple.trouble(try row(1, state: "dead")).contains("发给") == false)
         print("PASS clipboard rules and pairing migration")
+    }
+
+    /// A backend that answers slowly: something is added on the phone while it is being waited for.
+    struct Slow: VaultService {
+        let meanwhile: @Sendable () async throws -> Void
+        func overview() async throws -> Overview { try await meanwhile(); return Overview() }
+        func create(_ body: [String: Any]) async throws -> KeyItem { throw VaultFault.unavailable }
+        func update(id: String, _ body: [String: Any]) async throws -> KeyItem { throw VaultFault.unavailable }
+        func delete(id: String) async throws {}
+        func check(id: String, what: [String], model: String?) async throws -> KeyItem { throw VaultFault.unavailable }
+        func test(id: String, model: String, prompt: String, maxTokens: Int) async throws -> TestResult { throw VaultFault.unavailable }
+        func checkAll() async throws {}
+        func dismiss(alertID: String) async throws -> [VaultAlert] { [] }
+        func save(settings: VaultPrefs) async throws -> (VaultPrefs, [VaultAlert]) { (settings, []) }
+        func addSource(label: String, host: String, path: String, itemID: String?) async throws -> VaultSource { throw VaultFault.unavailable }
+        func syncSource(id: String) async throws -> VaultSource { throw VaultFault.unavailable }
+        func revealSource(id: String) async throws -> String { throw VaultFault.unavailable }
+        func deleteSource(id: String) async throws {}
+        func reveal(id: String) async throws -> RevealedKey { throw VaultFault.unavailable }
+    }
+
+    /// The second review's findings, one counter-example each.
+    static func second() async throws {
+        // Severe 1: what the tile names is what it copies, whatever was picked before the model was changed.
+        let key = FixedKey(value: SymmetricKey(size: .bits256))
+        let vault = LocalVault(store: LocalStore(file: temp(), key: key), checker: checker(Log(), [:]))
+        func add(_ host: String, model: String?) async throws -> KeyItem {
+            let made = try await vault.create(["kind": "api_key", "base_url": "https://\(host)/v1", "api_key": self.made("sk-")])
+            try vault.store.change { items in
+                let at = items.firstIndex { $0.id == made.id }!
+                items[at].checked = Data((model.map {
+                    #"{"usable":{"ok":true,"at":"2026-12-13T12:00:00+00:00","models":[{"name":"\#($0)","ms":100}]}}"#
+                } ?? #"{"usable":{"ok":true,"listed":true,"at":"2026-12-13T12:00:00+00:00","models":[]}}"#).utf8)
+            }
+            return try await vault.overview().items.first { $0.id == made.id }!
+        }
+        let gpt = try await add("g.example", model: "gpt-5.4")
+        let claude = try await add("c.example", model: "claude-sonnet-5")
+        let spare = try await add("g.example", model: nil)  // same site, never tried
+        let keys = [gpt, claude, spare]
+        func copied(_ item: KeyItem) async throws -> String { String(try await vault.reveal(id: item.id).apiKey.suffix(4)) }
+        for (want, picked) in [(Simple.Want.all, ""), (.gpt, gpt.id), (.claude, gpt.id), (.gpt, claude.id), (.all, spare.id)] {
+            let shown = Simple.choice(keys, want: want, picked: picked)!
+            expect(try await copied(shown) == shown.tail, "the tail on the tile is the one copied")
+            expect(Simple.candidates(keys, want: want).contains { $0.id == shown.id } && shown.state.usable)
+        }
+        expect(Simple.choice(keys, want: .claude, picked: gpt.id)?.id == claude.id, "a picked GPT key does not survive asking for Claude")
+        expect(Simple.choice([gpt, spare], want: .claude, picked: gpt.id) == nil, "nothing matches: nothing to copy")
+        expect(Simple.choice(keys, want: .all, picked: spare.id)?.id != spare.id, "an untried key is never the one copied")
+        expect(Simple.untried(keys).map(\.id) == [spare.id])
+        print("PASS review 2, severe 1: the tile, its menu and the copy agree")
+
+        // Severe 2: what was backed up opens on a phone that starts with nothing.
+        _ = try await vault.create(["kind": "note", "label": "备忘", "note": "一句话", "api_key": UUID().uuidString])
+        let code = Backup.newCode(), blob = try Backup.seal(try vault.store.items(), code: code)
+        let fresh = LocalStore(file: temp(), key: FixedKey(value: SymmetricKey(size: .bits256)))
+        expect(try fresh.items().isEmpty)
+        _ = try fresh.change { Backup.merge(try Backup.open(blob, code: code), into: &$0) }
+        expect(try fresh.items().count == 4 && fresh.items().map(\.secret) == vault.store.items().map(\.secret))
+        print("PASS review 2, severe 2: a fresh phone gets everything back")
+
+        // Medium 3: something added while the backend is slow is in the list it returns.
+        let late = LocalVault(store: LocalStore(file: temp(), key: key), checker: checker(Log(), [:]))
+        let slow = HybridVault(local: late, remote: Slow { _ = try await late.create(["kind": "token", "label": "新加的", "api_key": self.made("tk-")]) })
+        expect(try await slow.overview().items.map(\.label) == ["新加的"])
+
+        // Medium 4: a state filter hides logins from the rows and from the count alike.
+        var login = LocalItem(); login.kind = .password; login.name = "site"; login.username = "someone"; login.secret = made("pw-")
+        let mixed = try [login.view(), gpt]
+        let filtered = Shelf.results(mixed, side: 0, only: .arrears, search: "someone", inNotes: false)
+        expect(filtered.count == 0 && filtered.isEmpty)
+        let open = Shelf.results(mixed, side: 0, only: nil, search: "someone", inNotes: false)
+        expect(open.count == 1 && open.logins.count == 1 && open.official.isEmpty && open.relay.isEmpty)
+
+        // Medium 2: the yes can be taken back.
+        let asked = try await vault.create(["kind": "api_key", "base_url": "https://r.example/v1", "api_key": made("sk-")])
+        try vault.authorize(id: asked.id)
+        expect(try await vault.overview().items.first { $0.id == asked.id }?.pullAllowed == true)
+        expect(try vault.revoke(id: asked.id).pullAllowed == false && !vault.authorized().contains(asked.id))
+        print("PASS review 2, medium: slow backend, one count, consent can be withdrawn")
     }
 }
