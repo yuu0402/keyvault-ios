@@ -213,10 +213,12 @@ final class OwnerWalkTests: XCTestCase {
         for _ in 0..<5 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
+    /// One tap the moment the menu has gone, then a paste inside the App to see what really landed.
     private func copiesWhatItNames(_ app: XCUIApplication, _ name: String) {
+        let menuGone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                                 object: app.buttons["复制地址和 Key"].firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [menuGone], timeout: 5), .completed, "the menu never closed")
         let tile = app.buttons["tile-copy"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.6)
         guard let mark = tile.label.range(of: "尾号 ") else {
             XCTAssertFalse(tile.isEnabled, "with nothing to name there is nothing to copy")
             shot(app, name)
@@ -225,11 +227,24 @@ final class OwnerWalkTests: XCTestCase {
         let tail = String(tile.label[mark.upperBound...].prefix(4))
         tile.tap()
         let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已复制")).firstMatch
-        // A tap while the menu is still folding away only closes it; tapping again changes nothing about which key.
-        if !said.waitForExistence(timeout: 3) { tile.tap() }
-        XCTAssertTrue(said.waitForExistence(timeout: 5), "nothing was copied for \(tail)")
+        XCTAssertTrue(said.waitForExistence(timeout: 5), "the first tap copied nothing for \(tail)")
         XCTAssertTrue(said.label.contains("尾号 " + tail + " 的"), "named \(tail) but said: \(said.label)")
         shot(app, name)
+        // The clipboard itself: pasted into the search box, never photographed, then cleared.
+        app.tabBars.buttons["资产库"].tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        field.press(forDuration: 1.2)
+        let paste = app.menuItems.matching(NSPredicate(format: "label IN %@", ["粘贴", "Paste"])).firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue((field.value as? String)?.hasSuffix(tail) == true, "the clipboard does not end in \(tail)")
+        closeSearch(app)
+        app.tabBars.buttons["总览"].tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
     }
 
     func testOwnerWalk() throws {
@@ -249,14 +264,14 @@ final class OwnerWalkTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "欠费")).firstMatch.tap()
 
         app.staticTexts["DeepSeek 官方"].tap()
-        XCTAssertTrue(app.staticTexts["sk-f…d101"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["••••…d101"].waitForExistence(timeout: 5))
         shot(app, "boss-03-expanded")
         // The group's menu offers the key on screen by name and tail.
         app.buttons["DeepSeek 官方 更多"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "尾号 d101")).firstMatch.waitForExistence(timeout: 5))
         shot(app, "boss-03b-group-menu")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).tap()
-        app.staticTexts["sk-f…d101"].tap()
+        app.staticTexts["••••…d101"].tap()
         XCTAssertTrue(app.buttons["copy-key"].waitForExistence(timeout: 5))
         shot(app, "boss-04-detail-official")
         app.buttons["copy-key"].tap()
@@ -267,15 +282,15 @@ final class OwnerWalkTests: XCTestCase {
         shot(app, "boss-06-balance-page")
         back(app)
         back(app)
-        XCTAssertTrue(app.staticTexts["sk-f…d101"].waitForExistence(timeout: 5), "the card stays open after going back")
+        XCTAssertTrue(app.staticTexts["••••…d101"].waitForExistence(timeout: 5), "the card stays open after going back")
 
         // A relay: its page, the second level, and the fingerprint confirmation (which is cancelled).
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("lime")
-        XCTAssertTrue(app.staticTexts["sk-f…m401"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["••••…m401"].waitForExistence(timeout: 5))
         shot(app, "boss-07-search")
-        app.staticTexts["sk-f…m401"].tap()
+        app.staticTexts["••••…m401"].tap()
         XCTAssertTrue(app.buttons["copy-key"].waitForExistence(timeout: 5))
         shot(app, "boss-08-detail-relay")
         app.buttons["修改"].tap()
@@ -344,6 +359,25 @@ final class OwnerWalkTests: XCTestCase {
         type(app, app.textFields["name"], "备用备注")
         type(app, app.textViews["secret"].exists ? app.textViews["secret"] : app.textFields["secret"], "不重要的一句话")
         app.buttons["save"].tap()
+        // A first backup that fails stays said; a code alone brings nothing back.
+        app.terminate()
+        app.launchEnvironment["VAULT_SIM_BACKUP_FAILS"] = "1"
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["设置"].tap()
+        reveal(app, backup)
+        backup.tap()
+        XCTAssertTrue(app.buttons["确认备份"].waitForExistence(timeout: 20))
+        app.buttons["确认备份"].tap()
+        let failed = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "尚未确认备份成功")).firstMatch
+        XCTAssertTrue(failed.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertTrue(failed.exists, "still said after the toast has gone")
+        shot(app, "boss-15b2-backup-failed-stays-said")
+        app.terminate()
+        app.launchEnvironment["VAULT_SIM_BACKUP_FAILS"] = nil
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 20))
         app.tabBars.buttons["设置"].tap()
         reveal(app, backup)
         backup.tap()
@@ -353,6 +387,7 @@ final class OwnerWalkTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已备份 1 条")).firstMatch
             .waitForExistence(timeout: 20))
         shot(app, "boss-15d-backed-up")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "尚未确认备份成功")).firstMatch.exists)
         // Without leaving the page: the code can be saved right away.
         let save = app.buttons["save-recovery"]
         XCTAssertTrue(save.waitForExistence(timeout: 3))
@@ -384,12 +419,78 @@ final class OwnerWalkTests: XCTestCase {
         shot(app, "boss-15f-new-phone-restored")
         app.launchEnvironment["VAULT_SIM_NEW_PHONE"] = nil
 
+        // Green, yellow and not-proven read differently on the key's own page, with when it was last verified.
+        app.tabBars.buttons["资产库"].tap()
+        for (n, tail) in ["p101", "p201", "p301"].enumerated() {
+            closeSearch(app)
+            type(app, app.searchFields.firstMatch, tail)
+            let row = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", tail)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            row.tap()
+            XCTAssertTrue(app.staticTexts["why"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["verified-when"].exists)
+            let why = app.staticTexts["why"].label
+            XCTAssertTrue(why.contains(["只剩旧模型", "免费账号", "太久了"][n]), why)
+            shot(app, "boss-17\(n)-status-" + tail)
+            back(app)
+        }
+        closeSearch(app)
+
+        // The Mac goes out of reach: colours and order stay, one line says so, the backend's keys are read only.
+        if let flag = environment["VAULT_SIM_OFFLINE_FLAG"] {
+            app.tabBars.buttons["总览"].tap()
+            let ring = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "把能用")).firstMatch
+            XCTAssertTrue(ring.waitForExistence(timeout: 5))
+            let before = ring.label
+            XCTAssertTrue(FileManager.default.createFile(atPath: flag, contents: Data()))
+            app.swipeDown(velocity: .slow)
+            let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "连不上 Mac")).firstMatch
+            if !banner.waitForExistence(timeout: 8) { app.swipeDown() }
+            XCTAssertTrue(banner.waitForExistence(timeout: 20))
+            XCTAssertEqual(ring.label, before, "nothing turns grey for want of the Mac")
+            XCTAssertFalse(app.buttons["tile-copy"].isEnabled)
+            shot(app, "boss-18-offline-overview")
+            app.tabBars.buttons["资产库"].tap()
+            app.staticTexts["DeepSeek 官方"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["只能看"].firstMatch.waitForExistence(timeout: 5))
+            shot(app, "boss-19-offline-library")
+            // A page whose facts are from before: it says from when, and nothing on it pretends it can copy.
+            app.staticTexts["••••…d101"].tap()
+            XCTAssertTrue(app.buttons["copy-key"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["copy-key"].isEnabled)
+            XCTAssertTrue(app.buttons["copy-key"].label.contains("连上 Mac"))
+            XCTAssertTrue(app.staticTexts["synced"].exists)
+            shot(app, "boss-19b-offline-page")
+            back(app)
+            try? FileManager.default.removeItem(atPath: flag)
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "连不上 Mac")).firstMatch.tap()
+            XCTAssertTrue(app.buttons["复制 Key"].firstMatch.waitForExistence(timeout: 20))
+            app.staticTexts["DeepSeek 官方"].firstMatch.tap()
+        }
+
+        // A vendor known for a free tier, with no sign either way: asked once, then judged as usual.
+        app.tabBars.buttons["资产库"].tap()
+        closeSearch(app)
+        type(app, app.searchFields.firstMatch, "q401")
+        app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "q401")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["confirm-plan"].waitForExistence(timeout: 5))
+        shot(app, "boss-20-plan-unknown")
+        app.buttons["confirm-plan"].tap()
+        XCTAssertTrue(app.buttons["付费账号"].waitForExistence(timeout: 5))
+        app.buttons["付费账号"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "付费账号")).firstMatch
+            .waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["confirm-plan"].waitForExistence(timeout: 2))
+        shot(app, "boss-20b-plan-confirmed")
+        back(app)
+        closeSearch(app)
+
         // A dead key: searched by its last four, and its page offers one that works.
         app.tabBars.buttons["资产库"].tap()
         type(app, app.searchFields.firstMatch, "o701")
-        XCTAssertTrue(app.staticTexts["sk-f…o701"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["••••…o701"].waitForExistence(timeout: 5))
         shot(app, "urgent-00-search-by-tail")
-        app.staticTexts["sk-f…o701"].tap()
+        app.staticTexts["••••…o701"].tap()
         XCTAssertTrue(app.buttons["复制地址和 Key"].firstMatch.waitForExistence(timeout: 5))
         shot(app, "urgent-00b-dead-key-offers-another")
         app.buttons["复制地址和 Key"].firstMatch.tap()
@@ -416,7 +517,7 @@ final class OwnerWalkTests: XCTestCase {
 
         // Back to the library for the other way: the vendor's card, then the key.
         app.tabBars.buttons["资产库"].tap()
-        if !app.staticTexts["sk-f…d101"].exists {
+        if !app.staticTexts["••••…d101"].exists {
             closeSearch(app)
             app.staticTexts["DeepSeek 官方"].tap()
         }
@@ -424,5 +525,46 @@ final class OwnerWalkTests: XCTestCase {
         XCTAssertTrue(copy.waitForExistence(timeout: 5))
         copy.tap()
         shot(app, "boss-16-final-copy")
+    }
+}
+
+/// Screens over the owner's own statuses, served masked by real_shots.py. Skipped otherwise.
+final class RealShots: XCTestCase {
+    func testRealShots() throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(environment["VAULT_SIM_REAL"] != nil, "needs real_shots.py")
+        let app = XCUIApplication()
+        app.launchEnvironment["VAULT_SIM_TOKEN"] = environment["VAULT_SIM_TOKEN"]
+        app.launchEnvironment["VAULT_SIM_LIVE_PORT"] = environment["VAULT_SIM_LIVE_PORT"]
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        func shot(_ name: String) {
+            Thread.sleep(forTimeInterval: 1.5)
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertTrue(app.tabBars.buttons["总览"].waitForExistence(timeout: 30))
+        shot("real-01-library")
+        app.tabBars.buttons["总览"].tap()
+        shot("real-02-overview")
+        app.tabBars.buttons["资产库"].tap()
+        // Which keys to open is given on the command line, so no real tail is written here.
+        let tails = (environment["VAULT_SIM_REAL_TAILS"] ?? "").split(separator: ",").map(String.init)
+        for (n, tail) in tails.enumerated() {
+            let search = app.searchFields.firstMatch
+            search.tap()
+            search.typeText(tail)
+            let row = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", tail)).firstMatch
+            guard row.waitForExistence(timeout: 5) else { continue }
+            row.tap()
+            shot("real-0\(n + 3)-detail-" + tail)
+            app.navigationBars.buttons.firstMatch.tap()
+            for label in ["关闭", "Close", "取消", "Cancel"] where app.buttons[label].exists {
+                app.buttons[label].firstMatch.tap()
+                break
+            }
+        }
     }
 }

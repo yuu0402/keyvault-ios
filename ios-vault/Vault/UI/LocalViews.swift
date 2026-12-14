@@ -14,6 +14,7 @@ struct LocalForm: View {
     @State private var kind = LocalItem.Kind.apiKey
     @State private var drafts: [LocalItem.Kind: LocalDraft] = [:]
     @State private var saving = false
+    @State private var plan = ""
 
     private var draft: Binding<LocalDraft> {
         Binding(get: { drafts[kind] ?? LocalDraft() }, set: { drafts[kind] = $0 })
@@ -83,6 +84,13 @@ struct LocalForm: View {
                                 .vaultField()
                             TextField("备注（可不填）", text: d.note)
                         }
+                        if kind == .apiKey {
+                            Picker("套餐", selection: $plan) {
+                                Text("未知").tag("")
+                                Text("付费").tag("付费")
+                                Text("免费").tag("免费")
+                            }.accessibilityIdentifier("plan")
+                        }
                     } footer: {
                         Text(item != nil && kind == .apiKey ? "改了接口地址或 Key，旧的查询结果作废，下次查之前会再问你。"
                              : "加密保存在这台手机里，保存时不联网。")
@@ -109,13 +117,22 @@ struct LocalForm: View {
                 held.username = item.username
                 if kind == .note { held.secret = item.note } else { held.note = item.note }
                 drafts[kind] = held
+                plan = ["付费", "免费"].first(where: item.tags.contains) ?? ""
             }
         }
     }
 
     private func save() {
         saving = true
-        let bodies = draft.wrappedValue.bodies(kind: kind, editing: item)
+        var bodies = draft.wrappedValue.bodies(kind: kind, editing: item)
+        if kind == .apiKey && (item != nil || !plan.isEmpty) {
+            let others = (item?.tags ?? []).filter { !["付费", "免费"].contains($0) }
+            bodies = bodies.map { body in
+                var body = body
+                body["tags"] = others + (plan.isEmpty ? [] : [plan])
+                return body
+            }
+        }
         Task {
             var done = true
             for body in bodies { done = await model.saveLocal(body, editing: item) != nil && done }
@@ -149,8 +166,9 @@ struct CredentialDetail: View {
                     Button { Task { await model.copyKey(item) } } label: {
                         Label("复制" + secretName, systemImage: "doc.on.doc").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(!model.canAct)
+                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(!model.canAct || model.readOnly(item))
                     .accessibilityIdentifier("copy-secret")
+                    if model.readOnly(item) { Text(AppModel.needsMac).font(.footnote).foregroundStyle(Palette.warn) }
                 }.padding(.vertical, 8)
             }
             Section {
@@ -294,6 +312,11 @@ struct BackendSection: View {
                         if held.allowed { Button("确认备份") { Task { await model.backupToBackend() } } }
                         Button("取消", role: .cancel) {}
                     } message: { held in Text(held.message) }
+                if model.backupFailed {
+                    Label("尚未确认备份成功，请重试。", systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.warn)
+                        .accessibilityIdentifier("backup-failed")
+                }
                 // Appears the moment there is a code to save, on the page the backup was made from.
                 if model.hasRecoveryCode {
                     Button("保存恢复码（复制后另存）", systemImage: "key.horizontal") { model.copyRecoveryCode() }
@@ -301,7 +324,7 @@ struct BackendSection: View {
                 }
             } footer: {
                 Text(model.ownItems.isEmpty ? "本机还没有自己的条目，没东西可备份。"
-                     : model.hasRecoveryCode ? "换手机只有靠恢复码才能打开备份：现在复制，存到别处。后端只存密文。"
+                     : model.hasRecoveryCode ? "换手机要靠恢复码打开备份：复制后存到别处。光有恢复码不够，备份也要成功。"
                      : "备份先在手机上加密，后端只存密文。")
             }
             .onAppear { model.lookForRecoveryCode() }

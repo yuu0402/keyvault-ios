@@ -294,6 +294,11 @@ final class VaultTransport: VaultService, @unchecked Sendable {
         let _: Empty = try await send("POST", ["v2", "sources", id, "delete"], body: ["confirm": id])
     }
 
+    /// Asks the backend for a fresh round of its free reads. No model is asked.
+    func verify() async throws {
+        let _: Empty = try await send("POST", ["v2", "verify"])
+    }
+
     /// Stores the phone's encrypted backup on the backend, or (with no "blob") reads it.
     func backup(_ body: [String: Any] = [:]) async throws -> RemoteBackup {
         try await send("POST", ["v2", "backup"], body: body)

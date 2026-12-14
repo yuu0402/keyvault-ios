@@ -123,7 +123,7 @@ class ServerTests(unittest.TestCase):
         self.req(self.url + "/test", {"prompt": "x" * 2001, "model": "gpt"}, 400)
         test = {"model": "gpt", "prompt": "hello"}
         self.assertTrue(self.req(self.url + "/test", test)["ok"])
-        self.api.send = lambda *_: (401, {"error": FAKE_KEY})
+        self.api.send = lambda *_: (401, {"error": {"code": "invalid_api_key", "message": FAKE_KEY}})
         doc = self.req(self.url + "/test", test)
         self.assertFalse(doc["ok"])
         self.assertNotIn(FAKE_KEY, str(doc))

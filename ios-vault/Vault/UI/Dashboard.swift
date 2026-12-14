@@ -28,6 +28,9 @@ struct HomeView: View {
     @Bindable var model: AppModel
     @AppStorage("copyPick") private var picked = ""
     @State private var want = Simple.Want.all
+    /// The key the tile is showing; it stays until it is gone or refused, whatever its light does.
+    @State private var held = ""
+    @State private var backup = ""
 
     var body: some View {
         NavigationStack(path: $model.homePath) {
@@ -97,9 +100,15 @@ struct HomeView: View {
     /// The key to take right now, and a way to take another.
     private func copyTile(_ keys: [KeyItem]) -> some View {
         // One list for the label, the menu and the copy: keys that work and serve the chosen kind.
-        let all = Simple.candidates(keys, want: want)
-        let item = Simple.choice(keys, want: want, picked: picked)
-        let picks = Simple.recommend(keys, want: want, limit: 12)
+        // Out of reach, a key this phone can actually copy comes first.
+        let reachable = keys.filter { !model.readOnly($0) }
+        let pool = Simple.candidates(reachable, want: want).isEmpty ? keys : reachable
+        let all = Simple.candidates(pool, want: want)
+        let backups = all.isEmpty ? Simple.backups(reachable, want: want) : []
+        let item = Simple.shown(pool, want: want, picked: picked, held: held, backup: backup)
+        let interrupted = Simple.interrupted(pool, want: want, picked: picked, held: held)
+        let alternatives = all.filter { $0.state.usable && !model.readOnly($0) }
+        let picks = Simple.recommend(pool, want: want, limit: 12)
         let spares = all.filter { $0.hostText == item?.hostText && $0.id != item?.id }
         let untried = Simple.untried(keys)
         return ZStack(alignment: .topTrailing) {
@@ -115,59 +124,106 @@ struct HomeView: View {
                         Image(systemName: "doc.on.doc").font(.title)
                     }
                     Spacer(minLength: 4)
-                    Text("复制 Key").font(.title2.weight(.bold))
-                    Text(item.map { $0.displayName + " · 尾号 " + $0.tail } ?? (want == .all ? "现在没有能用的" : "没有能用的 " + want.title))
+                    Text(interrupted != nil ? "等待切换" : (item.map(model.readOnly) ?? false) ? "只能看" : all.isEmpty ? (item == nil ? "暂无推荐" : "复制备用") : "复制 Key").font(.title2.weight(.bold))
+                    Text((item ?? interrupted).map { $0.displayName + " · 尾号 " + $0.tail } ?? "没有已验证能用的")
                         .font(.subheadline.weight(.semibold)).lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    if all.isEmpty {
+                        Text(item == nil ? (backups.isEmpty ? "请先验证" : "可手动选择备用项") : "没有已验证能用的")
+                            .font(.caption.weight(.semibold)).accessibilityIdentifier("tile-why")
+                    } else if interrupted != nil && !alternatives.isEmpty {
+                        Text("这把刚才没验成，另有 \(alternatives.count) 把能用").font(.caption.weight(.semibold))
+                            .minimumScaleFactor(0.7).accessibilityIdentifier("tile-why")
+                    } else if let item, model.readOnly(item) {
+                        Text(AppModel.needsMac).font(.caption.weight(.semibold)).accessibilityIdentifier("tile-why")
+                    } else if let item, item.state.kind == .unverified {
+                        // A try that confirmed nothing is no reason to give up on a key.
+                        Text(item.state.tag == "没验证通过" ? "这次没验证通过，下轮重查" : "这把需要重验，换一把？").font(.caption.weight(.semibold)).lineLimit(1)
+                            .minimumScaleFactor(0.7).accessibilityIdentifier("tile-why")
+                    } else if let item, let why = Simple.note(item, want) {
+                        Text((item.state.usable ? "" : "没有绿色的 · ") + why).font(.caption.weight(.semibold)).lineLimit(1)
+                            .minimumScaleFactor(0.7).accessibilityIdentifier("tile-why")
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .foregroundStyle(.white)
                 .background(Palette.accent, in: RoundedRectangle(cornerRadius: Metric.radius, style: .continuous))
             }
-            .buttonStyle(PressStyle()).disabled(item == nil || !model.canAct).accessibilityIdentifier("tile-copy")
+            .buttonStyle(PressStyle()).disabled(item.map(model.readOnly) ?? true || !model.canAct).accessibilityIdentifier("tile-copy")
+            if interrupted != nil, let other = alternatives.first {
+                Button("切换到能用的") { picked = other.id; held = other.id }
+                    .font(.caption.bold()).buttonStyle(.borderedProminent).tint(.white).foregroundStyle(Palette.accent)
+                    .padding(10).accessibilityIdentifier("tile-switch")
+            } else {
             Menu {
                 Picker("想用哪类", selection: $want) {
                     ForEach(Simple.Want.allCases) { Text($0.title).tag($0) }
                 }.pickerStyle(.menu)
                 if let item, !item.baseURL.isEmpty {
-                    Button("复制地址和 Key", systemImage: "doc.on.doc.fill") { Task { await model.copyPair(item) } }
+                    Button(model.readOnly(item) ? AppModel.needsMac : "复制地址和 Key", systemImage: "doc.on.doc.fill") {
+                        Task { await model.copyPair(item) }
+                    }.disabled(model.readOnly(item))
                 }
                 if !spares.isEmpty {
                     Section("这家的另一把") {
-                        ForEach(spares.prefix(5)) { other in Button(Simple.named(other)) { picked = other.id } }
+                        ForEach(spares.prefix(5)) { other in
+                            Button(Simple.named(other) + (Simple.note(other, want).map { "（" + $0 + "）" } ?? "")) { picked = other.id }
+                        }
                     }
                 }
+                if !backups.isEmpty {
+                    Section("备用项（非推荐）") {
+                        ForEach(backups) { other in
+                            Button(Simple.named(other) + " · " + other.state.word) { backup = other.id }
+                        }
+                    }
+                }
+                if !picks.isEmpty {
                 Section("换服务商") {
-                    ForEach(picks) { other in
+                    // The current site's line is the current key itself, so the tick is never on another of its keys.
+                    ForEach(Simple.providerRows(picks, current: item)) { other in
                         Button { picked = other.id } label: {
                             // Here the vendor is the choice; the tail says which of its keys.
                             let name = other.displayName + " · 尾号 " + other.tail
-                            if other.hostText == item?.hostText { Label(name, systemImage: "checkmark") }
+                                + (Simple.note(other, want).map { "（" + $0 + "）" } ?? "")
+                            if other.id == item?.id { Label(name, systemImage: "checkmark") }
                             else { Text(name) }
                         }
                     }
                 }
-                if !untried.isEmpty {
-                    Section("还没测过（点开查看）") {
-                        ForEach(untried.prefix(5)) { other in
-                            Button(other.displayName + " · 尾号 " + other.tail) { model.homePath.append(other.id) }
+                }
+                ForEach([("最近没验成", untried.missed), ("过期，待重验（点开查看）", untried.stale), ("还没测过（点开查看）", untried.never)], id: \.0) { title, rows in
+                    if !rows.isEmpty {
+                        Section(title) {
+                            ForEach(rows.prefix(4)) { other in
+                                Button(other.displayName + " · 尾号 " + other.tail) { model.homePath.append(other.id) }
+                            }
                         }
                     }
                 }
             } label: {
-                Text("换一把").font(.footnote.weight(.bold)).foregroundStyle(.white)
+                Text(backups.isEmpty ? "换一把" : "选备用").font(.footnote.weight(.bold)).foregroundStyle(.white)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(.white.opacity(0.22), in: Capsule())
                     .padding(10)
             }
+            }
         }
         .frame(height: 150)
+        // What was copied before is not what the tile shows now.
+        .onChange(of: picked) { _, _ in held = ""; model.clearToast(olderThan: 0) }
+        .onChange(of: want) { _, _ in held = ""; backup = ""; model.clearToast(olderThan: 0) }
+        .onChange(of: backups.map(\.id)) { _, ids in if !ids.contains(backup) { backup = "" } }
+        .onChange(of: item.map { $0.id + "|" + $0.tail + "|" + $0.baseURL } ?? "", initial: true) { old, new in
+            held = all.isEmpty ? "" : item?.id ?? interrupted?.id ?? ""
+            if old != new { model.clearToast(olderThan: 0) }
+        }
     }
 
     private func ringTile(_ keys: [KeyItem]) -> some View {
         let count = Wall.counts(keys)
-        let total = max(1, count.usable + count.untested + count.broken)
+        let total = max(1, count.usable + count.limited + count.untested + count.broken)
         return Button { model.homePath.append("problems") } label: {
             VStack(spacing: 8) {
                 ZStack {
@@ -179,11 +235,15 @@ struct HomeView: View {
                 VStack(spacing: 3) {
                     Text("把能用").font(.subheadline.weight(.semibold))
                     HStack(spacing: 4) {
-                        Circle().fill(Palette.bad).frame(width: 6, height: 6)
+                        if count.limited > 0 {
+                            Circle().fill(ShelfBar.color(.limited)).frame(width: 6, height: 6)
+                            Text("\(count.limited) 受限")
+                        }
+                        Circle().fill(Palette.bad).frame(width: 6, height: 6).padding(.leading, count.limited > 0 ? 4 : 0)
                         Text("\(count.broken) 不行")
                         if count.untested > 0 {
                             Circle().fill(Palette.idle).frame(width: 6, height: 6).padding(.leading, 4)
-                            Text("\(count.untested) 没测过")
+                            Text("\(count.untested) 未测出")
                         }
                     }.font(.caption).foregroundStyle(.secondary)
                 }.lineLimit(1).minimumScaleFactor(0.7)
@@ -307,8 +367,11 @@ struct TileRow: View {
             Spacer(minLength: 4)
             if tile.keys.count > 1 { Text("\(tile.keys.count) 把").font(.footnote).foregroundStyle(.secondary) }
             if !tile.state.broken {
-                Button("复制") { Task { await model.copyKey(item) } }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).disabled(!model.canAct)
+                if model.readOnly(item) { Text("只能看").font(.caption).foregroundStyle(.secondary) }
+                else {
+                    Button("复制") { Task { await model.copyKey(item) } }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).disabled(!model.canAct)
+                }
             }
         }
         .padding(.vertical, 3)
@@ -324,10 +387,10 @@ struct RestPage: View {
     var body: some View {
         let rest = Wall.group(model.keys, official: official).rest
         List {
-            ForEach([0, 1, 2], id: \.self) { part in
-                let rows = rest.filter { part == 0 ? $0.state.usable : part == 1 ? $0.state.kind == .unverified : $0.state.broken }
+            ForEach(Shelf.Bucket.allCases) { bucket in
+                let rows = rest.filter { Shelf.bucket($0.state) == bucket }
                 if !rows.isEmpty {
-                    Section(part == 0 ? "能用的" : part == 1 ? "没测过的" : "用不了的") {
+                    Section(bucket.title) {
                         ForEach(rows) { TileRow(model: model, tile: $0) }
                     }.listRowBackground(Palette.card)
                 }
@@ -344,11 +407,16 @@ struct ProblemPage: View {
     var body: some View {
         let problems = Wall.problems(model.keys)
         List {
-            if problems.isEmpty { Text("都能用。").foregroundStyle(.secondary) }
+            let pending = Shelf.pending(model.keys)
+            if problems.isEmpty { Text("未发现明确失效或欠费。").foregroundStyle(.secondary) }
             ForEach(problems) { TileRow(model: model, tile: $0).listRowBackground(Palette.card) }
+            if pending.limited + pending.untested > 0 {
+                Text("还有待确认的：受限 \(pending.limited) 把，未测出 \(pending.untested) 把，在资产库里看。")
+                    .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("pending-count")
+            }
         }
         .scrollContentBackground(.hidden).background(Palette.canvas)
-        .navigationTitle("不能用的").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("失效和欠费").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -357,12 +425,14 @@ enum LightColor {
     static func of(_ kind: KeyState.Kind) -> Color {
         switch kind {
         case .good: Palette.good
+        case .limited, .stuck, .missing: Color(uiColor: .systemYellow)
         case .unverified: Palette.idle
-        case .stuck, .empty, .dead, .missing: Palette.bad
+        case .empty: Color(uiColor: .systemOrange)
+        case .dead: Palette.bad
         }
     }
     /// A working key with a warning word wears orange text.
-    static func tag(_ kind: KeyState.Kind) -> Color { kind == .good ? Palette.warn : of(kind) }
+    static func tag(_ kind: KeyState.Kind) -> Color { [.good, .limited, .stuck, .missing].contains(kind) ? Palette.warn : of(kind) }
 }
 
 /// The keys of one site, each with one sentence.
@@ -860,6 +930,7 @@ struct LibraryView: View {
                         BrandTile(item: best, size: 36)
                         Text(name).font(.body.weight(.semibold)).foregroundStyle(Color.primary).lineLimit(1)
                         Spacer(minLength: 4)
+                        if forced { Text("匹配 \(group.rows.count) · 本站").font(.caption).foregroundStyle(.secondary) }
                         (Text("\(group.usable)").foregroundStyle(group.usable > 0 ? Palette.good : Color.secondary).fontWeight(.bold)
                          + Text(" / \(group.all.count)").foregroundStyle(Color.secondary)).font(.body).monospacedDigit()
                         // No arrow where there is nothing to fold.
@@ -871,8 +942,10 @@ struct LibraryView: View {
                 }.buttonStyle(.plain).allowsHitTesting(!forced)
                 Menu {
                     if let pick {
-                        Button("复制 " + Simple.named(pick), systemImage: "doc.on.doc") { Task { await model.copyKey(pick) } }
-                            .disabled(!model.canAct)
+                        Button(model.readOnly(pick) ? AppModel.needsMac
+                               : "复制 " + Simple.named(pick) + (pick.state.usable ? "" : "（" + pick.state.word + "）"),
+                               systemImage: "doc.on.doc") { Task { await model.copyKey(pick) } }
+                            .disabled(!model.canAct || model.readOnly(pick))
                     }
                     if !best.missingURL {
                         Button("复制接口地址", systemImage: "link") { model.copyAddress(pick ?? group.rows[0]) }
@@ -975,6 +1048,7 @@ struct ShelfRow: View {
                 let extra = ([state.why] + [(item.money ?? 0) > 0 ? HomeBoard.balance(item).map { "剩 " + $0 } : nil].compactMap { $0 }
                     .filter { _ in state.tag != "快没钱" }).filter { !$0.isEmpty }.joined(separator: " · ")
                 if !extra.isEmpty { Text(extra).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                Text(item.verifiedText).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 8) {
@@ -984,10 +1058,14 @@ struct ShelfRow: View {
                 }
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(ShelfBar.color(bucket).opacity(0.14), in: Capsule())
-                Button { Task { await model.copyKey(item) } } label: {
-                    Image(systemName: "doc.on.doc").font(.body).frame(width: 44, height: 44, alignment: .trailing)
-                        .contentShape(Rectangle())
-                }.buttonStyle(.borderless).disabled(!model.canAct).accessibilityLabel("复制 Key")
+                if model.readOnly(item) {
+                    Text("只能看").font(.caption).foregroundStyle(.secondary).frame(height: 44)
+                } else {
+                    Button { Task { await model.copyKey(item) } } label: {
+                        Image(systemName: "doc.on.doc").font(.body).frame(width: 44, height: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.borderless).disabled(!model.canAct).accessibilityLabel("复制 Key")
+                }
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)

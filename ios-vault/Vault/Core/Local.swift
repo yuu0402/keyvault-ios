@@ -79,7 +79,7 @@ struct LocalItem: Codable, Equatable {
     var consent: String?
 
     var masked: String {
-        secret.count >= 12 ? secret.prefix(4) + "…" + secret.suffix(4) : secret.isEmpty ? "" : "••••"
+        secret.count >= 12 ? "••••…" + secret.suffix(4) : secret.isEmpty ? "" : "••••"
     }
 
     /// The item as the screens read it, whether it came from a backend or from this phone.
@@ -426,7 +426,7 @@ struct LocalDraft: Equatable {
             secret = ""
             url = ""
             rows = keys.map { Row(key: $0.key, url: $0.url, provider: $0.provider, unclear: $0.unclear) }
-            found = "认出 \(keys.count) 把。请逐把核对网址，勾上才能保存。"
+            found = "认出 \(keys.count) 把。逐把打勾后保存：有网址的核对一下，没网址的可以先存着。"
         }
     }
 
@@ -483,7 +483,7 @@ struct LocalCheck: Sendable {
         let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
         return LocalCheck(fetch: { request in
             let (data, response) = try await session.data(for: request)
-            guard data.count <= 2_000_000 else { return (0, Data()) }
+            guard data.count <= 2_000_000 else { return (200, Data()) }
             return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
         })
     }
@@ -519,18 +519,6 @@ struct LocalCheck: Sendable {
         return nil
     }
 
-    private static func refusal(_ status: Int, _ doc: [String: Any]) -> String? {
-        let words = String(describing: doc).lowercased()
-        if words.contains("not available in your region") || words.contains("unsupported_country") { return "region" }
-        switch status {
-        case 401: return "key_invalid"
-        case 402: return "arrears"
-        case 403: return "denied"
-        case 429: return "rate_limited"
-        default: return words.contains("invalid_api_key") ? "key_invalid" : nil
-        }
-    }
-
     private static let titles = ["region": "这个地区用不了", "key_invalid": "Key 已失效", "arrears": "账户欠费",
                                  "denied": "站点拒绝", "rate_limited": "人太多要排队"]
 
@@ -545,44 +533,46 @@ struct LocalCheck: Sendable {
         let root = "https://" + host + (parts.port.map { ":\($0)" } ?? "")
         let official = Station.isOfficial(host: host)
         var out: [String: Any] = [:]
-        var refused: String?
+        var account: ReadVerdict.Read?
+        var refusal: ReadVerdict.Read?
+        func balance(_ status: Int, _ doc: [String: Any]) -> Bool {
+            let read = ReadVerdict.read(status, doc)
+            if [.dead, .paused, .limited, .arrears].contains(read.kind) { refusal = read }
+            return status == 200 && !ReadVerdict.said(doc).2 && refusal == nil
+        }
 
         func quota(_ unit: String, _ remaining: Double, _ extra: [String: Any] = [:]) -> [String: Any] {
             ["state": "available", "unit": unit, "remaining": remaining, "kind": "balance",
              "checked_at": stamp, "last_success_at": stamp].merging(extra) { _, new in new }
         }
         let missed: [String: Any] = ["state": "unknown", "display": "余额没查到", "checked_at": stamp]
-        var accepted = false
         var silent = false
 
         if Self.under(host, "deepseek.com") {
             let (status, doc) = await get("https://api.deepseek.com/user/balance", item)
-            refused = Self.refusal(status, doc)
+            let valid = balance(status, doc)
             let wallets = (doc["balance_infos"] as? [[String: Any]] ?? []).compactMap { w -> (String, Double, Double, Double)? in
                 guard let unit = w["currency"] as? String, let total = Self.number(w["total_balance"]) else { return nil }
                 return (unit, total, Self.number(w["topped_up_balance"]) ?? 0, Self.number(w["granted_balance"]) ?? 0)
             }.sorted { ($0.0 == "CNY" ? 0 : 1) < ($1.0 == "CNY" ? 0 : 1) }
-            if status == 200, let first = wallets.first {
+            if valid, let first = wallets.first {
                 out["quota"] = quota(first.0, first.1, ["vendor": "deepseek", "details": [
                     ["name": "充值余额", "unit": first.0, "remaining": first.2],
                     ["name": "有效赠金", "unit": first.0, "remaining": first.3]]])
-                accepted = true
             } else { out["quota"] = missed }
         } else if Self.under(host, "moonshot.cn") || Self.under(host, "moonshot.ai") {
             let (status, doc) = await get(root + "/v1/users/me/balance", item)
-            refused = Self.refusal(status, doc)
-            if status == 200, let left = Self.number((doc["data"] as? [String: Any])?["available_balance"]) {
+            if balance(status, doc), let left = Self.number((doc["data"] as? [String: Any])?["available_balance"]) {
                 out["quota"] = quota(host.hasSuffix(".cn") ? "CNY" : "USD", left)
-                accepted = true
             } else { out["quota"] = missed }
         } else if Self.under(host, "openrouter.ai") {
             let (status, doc) = await get("https://openrouter.ai/api/v1/key", item)
-            refused = Self.refusal(status, doc)
+            account = ReadVerdict.read(status, doc, account: true)
             let data = doc["data"] as? [String: Any] ?? [:]
-            accepted = status == 200 && data["usage"] != nil
+            let accepted = account?.kind == .ok
             let (creditStatus, creditDoc) = accepted ? await get("https://openrouter.ai/api/v1/credits", item) : (0, [:])
             let credit = creditDoc["data"] as? [String: Any] ?? [:]
-            if creditStatus == 200, creditDoc["error"] == nil, creditDoc["success"] as? Bool != false,
+            if creditStatus == 200, !ReadVerdict.said(creditDoc).2,
                let bought = Self.number(credit["total_credits"]), let spent = Self.number(credit["total_usage"]),
                bought >= 0, spent >= 0 {
                 let account = bought - spent
@@ -604,13 +594,13 @@ struct LocalCheck: Sendable {
         } else {
             // The billing endpoints most relays copy from the original API.
             let (status, doc) = await get(root + "/v1/dashboard/billing/subscription", item)
-            refused = status == 401 ? "key_invalid" : nil
             let limit = Self.number(doc["hard_limit_usd"])
-            if status == 200, let limit, limit >= 100_000_000 {
+            let valid = status == 200 && !ReadVerdict.said(doc).2
+            if valid, let limit, limit >= 100_000_000 {
                 out["quota"] = ["state": "available", "unit": "USD", "unlimited": true, "checked_at": stamp]
-            } else if status == 200, let limit, limit >= 0 {
+            } else if valid, let limit, limit >= 0 {
                 let (usageStatus, usage) = await get(root + "/v1/dashboard/billing/usage", item)
-                if usageStatus == 200, let cents = Self.number(usage["total_usage"]), cents >= 0 {
+                if usageStatus == 200, !ReadVerdict.said(usage).2, let cents = Self.number(usage["total_usage"]), cents >= 0 {
                     out["quota"] = quota("USD", limit - cents / 100, ["total": limit, "used": cents / 100])
                 } else { out["quota"] = missed }
             } else {
@@ -620,42 +610,48 @@ struct LocalCheck: Sendable {
             }
         }
 
-        if official {
-            // A vendor key works when a real model list comes back for it.
-            var api = base
-            if api == root { api += host.hasSuffix("anthropic.com") ? "/v1" : host.hasSuffix("openrouter.ai") ? "/api/v1" : "/v1" }
-            let (status, doc) = await get(api + "/models", item)
-            let rows = (doc["data"] as? [[String: Any]]) ?? (doc["models"] as? [[String: Any]]) ?? []
-            let names = rows.compactMap { ($0["id"] ?? $0["name"]) as? String }.prefix(200)
-            let listed = status == 200 && !names.isEmpty && (!host.hasSuffix("openrouter.ai") || accepted)
-            if !names.isEmpty { out["models"] = Array(names) }
-            if listed && refused == nil {
-                out["usable"] = ["ok": true, "listed": true, "at": stamp, "title": "能用", "models": [Any](), "history": [Any](), "failed": [Any]()]
-                out["health"] = ["state": "ok", "checked_at": stamp]
-            } else if refused == nil {
-                refused = Self.refusal(status, doc)
+        var api = base
+        if api == root { api += account == nil ? "/v1" : "/api/v1" }
+        let (status, doc) = silent ? (0, [String: Any]()) : await get(api + "/models", item)
+        var list = ReadVerdict.read(status, doc)
+        if list.kind == .ok {
+            let names = ReadVerdict.names(doc).filter { !$0.contains(item.secret) && $0.count <= 256 }
+            if names.isEmpty { list = .init(kind: .unconfirmed, why: "unconfirmed") }
+            else {
+                out["models"] = Array(names.prefix(200))
+                out["models_status"] = ["last_success_at": stamp, "last_attempt_at": stamp]
             }
-        } else if !silent {
-            // A relay: reading its model list is free and shows the key is accepted, not that calls work.
-            let api = base == root ? base + "/v1" : base
-            let (status, doc) = await get(api + "/models", item)
-            let rows = (doc["data"] as? [[String: Any]]) ?? []
-            let names = rows.compactMap { $0["id"] as? String }.prefix(200)
-            if status == 200 && !names.isEmpty {
-                refused = nil
-                out["models"] = Array(names)
-                out["usable"] = ["ok": true, "listed": true, "at": stamp, "title": "能读取模型列表",
+        }
+        // A public list has no say in the account verdict, in either direction.
+        let decision = account ?? ([.dead, .paused].contains(list.kind) ? list : refusal ?? list)
+        let prior = try? item.view()
+        var result = decision.why
+        switch decision.kind {
+        case .ok:
+            result = "ok"
+            out["alive"] = ["at": stamp, "ok": true]
+            if prior?.chatted != true {
+                out["usable"] = ["ok": true, "listed": out["models"] != nil, "at": stamp,
+                                 "title": official ? "能用" : "能读取模型列表",
                                  "models": [Any](), "history": [Any](), "failed": [Any]()]
-                out["health"] = ["state": "ok", "checked_at": stamp]
-            } else if status == 401 {
-                refused = "key_invalid"
             }
+            out["health"] = ["state": "ok", "checked_at": stamp]
+        case .dead, .paused, .arrears:
+            if decision.kind != .arrears || prior?.state.kind != .dead {
+                out["alive"] = ["at": stamp, "ok": false, "cause": decision.why]
+                out["health"] = ["state": decision.kind == .arrears ? "unknown" : "error", "checked_at": stamp]
+                result = "refused"
+            }
+        default: break
         }
-        if let refused {
-            out["usable"] = ["ok": false, "cause": refused, "at": stamp, "title": Self.titles[refused] ?? "用不了",
-                             "models": [Any](), "history": [Any](), "failed": [Any]()]
-            out["health"] = ["state": refused == "key_invalid" ? "error" : "unknown", "checked_at": stamp]
+        let misses = result == "ok" ? 0 : (prior?.lastTry?.misses ?? 0) + 1
+        let grace = misses == 1 && ["temporary", "unreachable"].contains(result) && prior?.state.usable == true
+        var attempt: [String: Any] = ["at": stamp, "result": result, "misses": misses, "grace": grace]
+        if result == "ok" { attempt["proof"] = stamp }
+        else if let proof = prior?.lastTry?.proof ?? prior?.verifiedAt {
+            attempt["proof"] = ISO8601DateFormatter().string(from: proof)
         }
+        out["last_try"] = attempt
         return out
     }
 }
@@ -730,6 +726,21 @@ final class LocalVault: VaultService, @unchecked Sendable {
         return RevealedKey(apiKey: item.secret, baseURL: item.url)
     }
 
+    static func merged(_ old: Data?, _ new: [String: Any]) -> [String: Any] {
+        var out = old.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        var fresh = new
+        // A balance that could not be read does not replace one that was.
+        if (fresh["quota"] as? [String: Any])?["state"] as? String == "unknown",
+           (out["quota"] as? [String: Any])?["state"] as? String == "available" { fresh["quota"] = nil }
+        // A later good read takes back an earlier refusal of the key.
+        if (fresh["alive"] as? [String: Any])?["ok"] as? Bool == true {
+            if (out["usable"] as? [String: Any])?["ok"] as? Bool == false { out["usable"] = nil }
+            if fresh["health"] == nil { out["health"] = nil }
+        }
+        out.merge(fresh) { _, new in new }
+        return out
+    }
+
     private static func stamp(_ item: LocalItem) -> String { LocalCheck.destinations(item.url).joined(separator: ",") }
 
     /// Records that the owner saw where this key would go and agreed.
@@ -762,11 +773,10 @@ final class LocalVault: VaultService, @unchecked Sendable {
             throw VaultFault.server(status: 409, message: "要先在这把 Key 的页面点「查余额和能不能用」，看过发到哪里。")
         }
         let seen = await checker.run(item)
-        let data = try JSONSerialization.data(withJSONObject: seen)
         return try store.change { items in
             guard let at = items.firstIndex(where: { $0.id == id }) else { throw VaultFault.notFound }
             guard items[at].secret == item.secret && items[at].url == item.url else { return try items[at].view() }
-            items[at].checked = data
+            items[at].checked = try JSONSerialization.data(withJSONObject: Self.merged(items[at].checked, seen))
             return try items[at].view()
         }
     }

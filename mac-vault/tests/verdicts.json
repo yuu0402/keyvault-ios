@@ -1,0 +1,8703 @@
+[
+{
+"name": "dead-000",
+"status": 401,
+"body": {
+"error": {
+"message": "Invalid API Key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-001",
+"status": 403,
+"body": {
+"message": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-002",
+"status": 400,
+"body": {
+"detail": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-003",
+"status": 200,
+"body": {
+"error": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-004",
+"status": 401,
+"body": {
+"message": "Invalid API-key provided."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-005",
+"status": 403,
+"body": {
+"detail": "Invalid API-key provided."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-006",
+"status": 400,
+"body": {
+"error": "Invalid API-key provided."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-007",
+"status": 200,
+"body": {
+"msg": "Invalid API-key provided."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-008",
+"status": 401,
+"body": {
+"detail": "Incorrect API key provided: sk-made-up."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-009",
+"status": 403,
+"body": {
+"error": "Incorrect API key provided: sk-made-up."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-010",
+"status": 400,
+"body": {
+"msg": "Incorrect API key provided: sk-made-up."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-011",
+"status": 200,
+"body": {
+"success": false,
+"message": "Incorrect API key provided: sk-made-up."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-012",
+"status": 401,
+"body": {
+"error": "API key not valid. Please pass a valid API key."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-013",
+"status": 403,
+"body": {
+"msg": "API key not valid. Please pass a valid API key."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-014",
+"status": 400,
+"body": {
+"success": false,
+"message": "API key not valid. Please pass a valid API key."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-015",
+"status": 200,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "API key not valid. Please pass a valid API key."
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-016",
+"status": 401,
+"body": {
+"msg": "invalid x-api-key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-017",
+"status": 403,
+"body": {
+"success": false,
+"message": "invalid x-api-key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-018",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "invalid x-api-key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-019",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "invalid x-api-key"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-020",
+"status": 401,
+"body": {
+"success": false,
+"message": "Invalid token"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-021",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Invalid token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-022",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "Invalid token"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-023",
+"status": 200,
+"body": {
+"error_msg": "Invalid token"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-024",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Token has expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-025",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "Token has expired"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-026",
+"status": 400,
+"body": {
+"error_msg": "Token has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-027",
+"status": 200,
+"body": {
+"error": {
+"message": "Token has expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-028",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "API key expired. Please renew the API key."
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-029",
+"status": 403,
+"body": {
+"error_msg": "API key expired. Please renew the API key."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-030",
+"status": 400,
+"body": {
+"error": {
+"message": "API key expired. Please renew the API key."
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-031",
+"status": 200,
+"body": {
+"message": "API key expired. Please renew the API key."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-032",
+"status": 401,
+"body": {
+"error_msg": "This API key has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-033",
+"status": 403,
+"body": {
+"error": {
+"message": "This API key has been revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-034",
+"status": 400,
+"body": {
+"message": "This API key has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-035",
+"status": 200,
+"body": {
+"detail": "This API key has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-036",
+"status": 401,
+"body": {
+"error": {
+"message": "API key not found"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-037",
+"status": 403,
+"body": {
+"message": "API key not found"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-038",
+"status": 400,
+"body": {
+"detail": "API key not found"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-039",
+"status": 200,
+"body": {
+"error": "API key not found"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-040",
+"status": 401,
+"body": {
+"message": "API key has been disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-041",
+"status": 403,
+"body": {
+"detail": "API key has been disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-042",
+"status": 400,
+"body": {
+"error": "API key has been disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-043",
+"status": 200,
+"body": {
+"msg": "API key has been disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-044",
+"status": 401,
+"body": {
+"detail": "The API key in the request is invalid or expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-045",
+"status": 403,
+"body": {
+"error": "The API key in the request is invalid or expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-046",
+"status": 400,
+"body": {
+"msg": "The API key in the request is invalid or expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-047",
+"status": 200,
+"body": {
+"success": false,
+"message": "The API key in the request is invalid or expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-048",
+"status": 401,
+"body": {
+"error": "无效的令牌"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-049",
+"status": 403,
+"body": {
+"msg": "无效的令牌"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-050",
+"status": 400,
+"body": {
+"success": false,
+"message": "无效的令牌"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-051",
+"status": 200,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "无效的令牌"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-052",
+"status": 401,
+"body": {
+"msg": "令牌无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-053",
+"status": 403,
+"body": {
+"success": false,
+"message": "令牌无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-054",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "令牌无效"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-055",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "令牌无效"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-056",
+"status": 401,
+"body": {
+"success": false,
+"message": "无效的密钥"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-057",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "无效的密钥"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-058",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "无效的密钥"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-059",
+"status": 200,
+"body": {
+"error_msg": "无效的密钥"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-060",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "密钥错误"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-061",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "密钥错误"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-062",
+"status": 400,
+"body": {
+"error_msg": "密钥错误"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-063",
+"status": 200,
+"body": {
+"error": {
+"message": "密钥错误"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-064",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "API Key 无效"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-065",
+"status": 403,
+"body": {
+"error_msg": "API Key 无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-066",
+"status": 400,
+"body": {
+"error": {
+"message": "API Key 无效"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-067",
+"status": 200,
+"body": {
+"message": "API Key 无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-068",
+"status": 401,
+"body": {
+"error_msg": "该令牌已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-069",
+"status": 403,
+"body": {
+"error": {
+"message": "该令牌已过期"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-070",
+"status": 400,
+"body": {
+"message": "该令牌已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-071",
+"status": 200,
+"body": {
+"detail": "该令牌已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-072",
+"status": 401,
+"body": {
+"error": {
+"message": "密钥已过期"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-073",
+"status": 403,
+"body": {
+"message": "密钥已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-074",
+"status": 400,
+"body": {
+"detail": "密钥已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-075",
+"status": 200,
+"body": {
+"error": "密钥已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-076",
+"status": 401,
+"body": {
+"message": "令牌不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-077",
+"status": 403,
+"body": {
+"detail": "令牌不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-078",
+"status": 400,
+"body": {
+"error": "令牌不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-079",
+"status": 200,
+"body": {
+"msg": "令牌不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-080",
+"status": 401,
+"body": {
+"detail": "密钥不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-081",
+"status": 403,
+"body": {
+"error": "密钥不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-082",
+"status": 400,
+"body": {
+"msg": "密钥不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-083",
+"status": 200,
+"body": {
+"success": false,
+"message": "密钥不存在"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-084",
+"status": 401,
+"body": {
+"error": "该令牌状态不可用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "dead-085",
+"status": 403,
+"body": {
+"msg": "该令牌状态不可用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "dead-086",
+"status": 400,
+"body": {
+"success": false,
+"message": "该令牌状态不可用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "dead-087",
+"status": 200,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "该令牌状态不可用"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "dead-088",
+"status": 401,
+"body": {
+"msg": "API Key 已被吊销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-089",
+"status": 403,
+"body": {
+"success": false,
+"message": "API Key 已被吊销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-090",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "API Key 已被吊销"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-091",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "API Key 已被吊销"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-092",
+"status": 401,
+"body": {
+"success": false,
+"message": "令牌已失效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-093",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "令牌已失效"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-094",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "令牌已失效"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-095",
+"status": 200,
+"body": {
+"error_msg": "令牌已失效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-096",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "令牌已被禁用"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-097",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "令牌已被禁用"
+}
+]
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-098",
+"status": 400,
+"body": {
+"error_msg": "令牌已被禁用"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-099",
+"status": 200,
+"body": {
+"error": {
+"message": "令牌已被禁用"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-shape-100",
+"status": 401,
+"body": {
+"message": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-101",
+"status": 401,
+"body": {
+"detail": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-102",
+"status": 401,
+"body": {
+"error": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-103",
+"status": 401,
+"body": {
+"msg": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-104",
+"status": 401,
+"body": {
+"success": false,
+"message": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-105",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Invalid API Key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-106",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "Invalid API Key"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-shape-107",
+"status": 401,
+"body": {
+"error_msg": "Invalid API Key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-108",
+"status": 401,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-109",
+"status": 403,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-110",
+"status": 400,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-111",
+"status": 200,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-112",
+"status": 401,
+"body": {
+"error": {
+"code": "api_key_disabled"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-code-113",
+"status": 403,
+"body": {
+"error": {
+"code": "api_key_disabled"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-code-114",
+"status": 400,
+"body": {
+"error": {
+"code": "api_key_disabled"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-code-115",
+"status": 200,
+"body": {
+"error": {
+"code": "api_key_disabled"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-code-116",
+"status": 401,
+"body": {
+"error": {
+"code": "api_key_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-117",
+"status": 403,
+"body": {
+"error": {
+"code": "api_key_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-118",
+"status": 400,
+"body": {
+"error": {
+"code": "api_key_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-119",
+"status": 200,
+"body": {
+"error": {
+"code": "api_key_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-120",
+"status": 401,
+"body": {
+"error": {
+"code": "api_key_revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-121",
+"status": 403,
+"body": {
+"error": {
+"code": "api_key_revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-122",
+"status": 400,
+"body": {
+"error": {
+"code": "api_key_revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-123",
+"status": 200,
+"body": {
+"error": {
+"code": "api_key_revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-124",
+"status": 401,
+"body": {
+"error": {
+"code": "api_key_not_found"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-125",
+"status": 403,
+"body": {
+"error": {
+"code": "api_key_not_found"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-126",
+"status": 400,
+"body": {
+"error": {
+"code": "api_key_not_found"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-127",
+"status": 200,
+"body": {
+"error": {
+"code": "api_key_not_found"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-128",
+"status": 401,
+"body": {
+"error": {
+"code": "invalid_token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-129",
+"status": 403,
+"body": {
+"error": {
+"code": "invalid_token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-130",
+"status": 400,
+"body": {
+"error": {
+"code": "invalid_token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-131",
+"status": 200,
+"body": {
+"error": {
+"code": "invalid_token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-132",
+"status": 401,
+"body": {
+"error": {
+"code": "token_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-133",
+"status": 403,
+"body": {
+"error": {
+"code": "token_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-134",
+"status": 400,
+"body": {
+"error": {
+"code": "token_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-135",
+"status": 200,
+"body": {
+"error": {
+"code": "token_expired"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-136",
+"status": 401,
+"body": {
+"error": {
+"code": "InvalidApiKey"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-137",
+"status": 403,
+"body": {
+"error": {
+"code": "InvalidApiKey"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-138",
+"status": 400,
+"body": {
+"error": {
+"code": "InvalidApiKey"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-139",
+"status": 200,
+"body": {
+"error": {
+"code": "InvalidApiKey"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-140",
+"status": 401,
+"body": {
+"error": {
+"code": "API_KEY_INVALID"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-141",
+"status": 403,
+"body": {
+"error": {
+"code": "API_KEY_INVALID"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-142",
+"status": 400,
+"body": {
+"error": {
+"code": "API_KEY_INVALID"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-143",
+"status": 200,
+"body": {
+"error": {
+"code": "API_KEY_INVALID"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-code-144",
+"status": 401,
+"body": {
+"error": {
+"code": "group_not_allowed"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "dead-code-145",
+"status": 403,
+"body": {
+"error": {
+"code": "group_not_allowed"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "dead-code-146",
+"status": 400,
+"body": {
+"error": {
+"code": "group_not_allowed"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "dead-code-147",
+"status": 200,
+"body": {
+"error": {
+"code": "group_not_allowed"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "dead-code-148",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 2049,
+"status_msg": "invalid api key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "policy-149",
+"status": 401,
+"body": {
+"error": {
+"message": "IP not allowed"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-150",
+"status": 403,
+"body": {
+"message": "IP not allowed"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-151",
+"status": 400,
+"body": {
+"detail": "IP not allowed"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-152",
+"status": 401,
+"body": {
+"message": "Your IP address is not in the whitelist"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-153",
+"status": 403,
+"body": {
+"detail": "Your IP address is not in the whitelist"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-154",
+"status": 400,
+"body": {
+"error": "Your IP address is not in the whitelist"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-155",
+"status": 401,
+"body": {
+"detail": "Authentication denied by IP policy"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-156",
+"status": 403,
+"body": {
+"error": "Authentication denied by IP policy"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-157",
+"status": 400,
+"body": {
+"msg": "Authentication denied by IP policy"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-158",
+"status": 401,
+"body": {
+"error": "IP 不在白名单内"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-159",
+"status": 403,
+"body": {
+"msg": "IP 不在白名单内"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-160",
+"status": 400,
+"body": {
+"success": false,
+"message": "IP 不在白名单内"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-161",
+"status": 401,
+"body": {
+"msg": "当前 IP 地址被限制访问"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-162",
+"status": 403,
+"body": {
+"success": false,
+"message": "当前 IP 地址被限制访问"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-163",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "当前 IP 地址被限制访问"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-164",
+"status": 401,
+"body": {
+"success": false,
+"message": "Access denied from this country"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-165",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Access denied from this country"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-166",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "Access denied from this country"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-167",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Country, region, or territory not supported"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-168",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "Country, region, or territory not supported"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-169",
+"status": 400,
+"body": {
+"error_msg": "Country, region, or territory not supported"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-170",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "该地区不支持访问"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-171",
+"status": 403,
+"body": {
+"error_msg": "该地区不支持访问"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-172",
+"status": 400,
+"body": {
+"error": {
+"message": "该地区不支持访问"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-173",
+"status": 401,
+"body": {
+"error_msg": "当前区域不可用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-174",
+"status": 403,
+"body": {
+"error": {
+"message": "当前区域不可用"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-175",
+"status": 400,
+"body": {
+"message": "当前区域不可用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-176",
+"status": 401,
+"body": {
+"error": {
+"message": "Request blocked by risk control"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-177",
+"status": 403,
+"body": {
+"message": "Request blocked by risk control"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-178",
+"status": 400,
+"body": {
+"detail": "Request blocked by risk control"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-179",
+"status": 401,
+"body": {
+"message": "请求被风控拦截"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-180",
+"status": 403,
+"body": {
+"detail": "请求被风控拦截"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-181",
+"status": 400,
+"body": {
+"error": "请求被风控拦截"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-182",
+"status": 401,
+"body": {
+"detail": "账号触发风控，请稍后再试"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-183",
+"status": 403,
+"body": {
+"error": "账号触发风控，请稍后再试"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-184",
+"status": 400,
+"body": {
+"msg": "账号触发风控，请稍后再试"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-185",
+"status": 401,
+"body": {
+"error": "Blocked by WAF"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-186",
+"status": 403,
+"body": {
+"msg": "Blocked by WAF"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-187",
+"status": 400,
+"body": {
+"success": false,
+"message": "Blocked by WAF"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-188",
+"status": 401,
+"body": {
+"msg": "cloudflare challenge required"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-189",
+"status": 403,
+"body": {
+"success": false,
+"message": "cloudflare challenge required"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-190",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "cloudflare challenge required"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-191",
+"status": 401,
+"body": {
+"success": false,
+"message": "Access policy denied this request"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-192",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Access policy denied this request"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-193",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "Access policy denied this request"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-194",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Rate limit reached"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-195",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "Rate limit reached"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-196",
+"status": 400,
+"body": {
+"error_msg": "Rate limit reached"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-197",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "Too many requests"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-198",
+"status": 403,
+"body": {
+"error_msg": "Too many requests"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-199",
+"status": 400,
+"body": {
+"error": {
+"message": "Too many requests"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-200",
+"status": 401,
+"body": {
+"error_msg": "请求过于频繁，已限流"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-201",
+"status": 403,
+"body": {
+"error": {
+"message": "请求过于频繁，已限流"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-202",
+"status": 400,
+"body": {
+"message": "请求过于频繁，已限流"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-203",
+"status": 401,
+"body": {
+"error": {
+"message": "当前分组访问量过大"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-204",
+"status": 403,
+"body": {
+"message": "当前分组访问量过大"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-205",
+"status": 400,
+"body": {
+"detail": "当前分组访问量过大"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-206",
+"status": 401,
+"body": {
+"message": "Server overloaded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-207",
+"status": 403,
+"body": {
+"detail": "Server overloaded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-208",
+"status": 400,
+"body": {
+"error": "Server overloaded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-209",
+"status": 401,
+"body": {
+"detail": "系统繁忙，请稍后再试"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-210",
+"status": 403,
+"body": {
+"error": "系统繁忙，请稍后再试"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-211",
+"status": 400,
+"body": {
+"msg": "系统繁忙，请稍后再试"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-212",
+"status": 401,
+"body": {
+"error": "Service under maintenance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-213",
+"status": 403,
+"body": {
+"msg": "Service under maintenance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-214",
+"status": 400,
+"body": {
+"success": false,
+"message": "Service under maintenance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-215",
+"status": 401,
+"body": {
+"msg": "系统维护中"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-216",
+"status": 403,
+"body": {
+"success": false,
+"message": "系统维护中"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-217",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "系统维护中"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-218",
+"status": 401,
+"body": {
+"success": false,
+"message": "Service temporarily unavailable"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-219",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Service temporarily unavailable"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-220",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "Service temporarily unavailable"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-221",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "Bad gateway"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-222",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "Bad gateway"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-223",
+"status": 400,
+"body": {
+"error_msg": "Bad gateway"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-224",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "上游服务异常"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-225",
+"status": 403,
+"body": {
+"error_msg": "上游服务异常"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-226",
+"status": 400,
+"body": {
+"error": {
+"message": "上游服务异常"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-227",
+"status": 401,
+"body": {
+"error_msg": "upstream error: invalid api key"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-228",
+"status": 403,
+"body": {
+"error": {
+"message": "upstream error: invalid api key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-229",
+"status": 400,
+"body": {
+"message": "upstream error: invalid api key"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "policy-code-230",
+"status": 403,
+"body": {
+"error": {
+"code": "unsupported_country_region_territory"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "policy-code-231",
+"status": 403,
+"body": {
+"error": {
+"code": "ip_not_allowed",
+"message": "invalid api key for this ip"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "outage-232",
+"status": 429,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-233",
+"status": 429,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-234",
+"status": 429,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-235",
+"status": 429,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-236",
+"status": 429,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-237",
+"status": 429,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-238",
+"status": 500,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-239",
+"status": 500,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-240",
+"status": 500,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-241",
+"status": 500,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-242",
+"status": 500,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-243",
+"status": 500,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-244",
+"status": 502,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-245",
+"status": 502,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-246",
+"status": 502,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-247",
+"status": 502,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-248",
+"status": 502,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-249",
+"status": 502,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-250",
+"status": 503,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-251",
+"status": 503,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-252",
+"status": 503,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true,
+"call": "server"
+},
+{
+"name": "outage-253",
+"status": 503,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-254",
+"status": 503,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-255",
+"status": 503,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-256",
+"status": 504,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-257",
+"status": 504,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-258",
+"status": 504,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-259",
+"status": 504,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-260",
+"status": 504,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-261",
+"status": 504,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "outage-262",
+"status": 529,
+"body": {
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-263",
+"status": 529,
+"body": {
+"message": "无效的令牌"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-264",
+"status": 529,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-265",
+"status": 529,
+"body": {
+"message": "free quota exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-266",
+"status": 529,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "outage-267",
+"status": 529,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "network-268",
+"status": 0,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "page-269",
+"status": 401,
+"body": "<html><body>401 Authorization Required</body></html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-270",
+"status": 401,
+"body": "<!DOCTYPE html><title>Just a moment...</title>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-271",
+"status": 401,
+"body": "proxy authentication required",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-272",
+"status": 401,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-273",
+"status": 403,
+"body": "<html><body>401 Authorization Required</body></html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-274",
+"status": 403,
+"body": "<!DOCTYPE html><title>Just a moment...</title>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-275",
+"status": 403,
+"body": "proxy authentication required",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-276",
+"status": 403,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-277",
+"status": 400,
+"body": "<html><body>401 Authorization Required</body></html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-278",
+"status": 400,
+"body": "<!DOCTYPE html><title>Just a moment...</title>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-279",
+"status": 400,
+"body": "proxy authentication required",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-280",
+"status": 400,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-281",
+"status": 404,
+"body": "<html><body>401 Authorization Required</body></html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-282",
+"status": 404,
+"body": "<!DOCTYPE html><title>Just a moment...</title>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-283",
+"status": 404,
+"body": "proxy authentication required",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-284",
+"status": 404,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-285",
+"status": 407,
+"body": "<html><body>401 Authorization Required</body></html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-286",
+"status": 407,
+"body": "<!DOCTYPE html><title>Just a moment...</title>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-287",
+"status": 407,
+"body": "proxy authentication required",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "page-288",
+"status": 407,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-289",
+"status": 401,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-290",
+"status": 401,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-291",
+"status": 401,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-292",
+"status": 401,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-293",
+"status": 401,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-294",
+"status": 401,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-295",
+"status": 401,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-296",
+"status": 401,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-297",
+"status": 403,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-298",
+"status": 403,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-299",
+"status": 403,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-300",
+"status": 403,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-301",
+"status": 403,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-302",
+"status": 403,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-303",
+"status": 403,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-304",
+"status": 403,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-305",
+"status": 400,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-306",
+"status": 400,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-307",
+"status": 400,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-308",
+"status": 400,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-309",
+"status": 400,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-310",
+"status": 400,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-311",
+"status": 400,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-312",
+"status": 400,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-313",
+"status": 404,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-314",
+"status": 404,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-315",
+"status": 404,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-316",
+"status": 404,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-317",
+"status": 404,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-318",
+"status": 404,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-319",
+"status": 404,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-320",
+"status": 404,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-321",
+"status": 405,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-322",
+"status": 405,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-323",
+"status": 405,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-324",
+"status": 405,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-325",
+"status": 405,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-326",
+"status": 405,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-327",
+"status": 405,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-328",
+"status": 405,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-329",
+"status": 422,
+"body": {
+"error": {
+"message": "Unauthorized"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-330",
+"status": 422,
+"body": {
+"error": {
+"message": "Forbidden"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-331",
+"status": 422,
+"body": {
+"error": {
+"message": "request failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-332",
+"status": 422,
+"body": {
+"error": {
+"message": "权限不足"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-333",
+"status": 422,
+"body": {
+"error": {
+"message": "model not found"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "refused-334",
+"status": 422,
+"body": {
+"error": {
+"message": "Authentication failed"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-335",
+"status": 422,
+"body": {
+"error": {
+"message": "请先登录"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "refused-336",
+"status": 422,
+"body": {
+"error": {
+"message": "No permission to access this resource"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "dead-split-337",
+"status": 401,
+"body": {
+"error": {
+"message": "Authentication Fails, Your api key: ****abcd is invalid (request_id: made-up)"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-338",
+"status": 403,
+"body": {
+"message": "Authentication Fails, Your api key: ****abcd is invalid (request_id: made-up)"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-339",
+"status": 400,
+"body": {
+"detail": "Authentication Fails, Your api key: ****abcd is invalid (request_id: made-up)"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-340",
+"status": 200,
+"body": {
+"error": "Authentication Fails, Your api key: ****abcd is invalid (request_id: made-up)"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-341",
+"status": 401,
+"body": {
+"message": "Your API key sk-made-up is invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-342",
+"status": 403,
+"body": {
+"detail": "Your API key sk-made-up is invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-343",
+"status": 400,
+"body": {
+"error": "Your API key sk-made-up is invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-344",
+"status": 200,
+"body": {
+"msg": "Your API key sk-made-up is invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-345",
+"status": 401,
+"body": {
+"detail": "The API key (****abcd) has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-346",
+"status": 403,
+"body": {
+"error": "The API key (****abcd) has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-347",
+"status": 400,
+"body": {
+"msg": "The API key (****abcd) has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-348",
+"status": 200,
+"body": {
+"success": false,
+"message": "The API key (****abcd) has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-349",
+"status": 401,
+"body": {
+"error": "API key ****abcd has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-350",
+"status": 403,
+"body": {
+"msg": "API key ****abcd has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-351",
+"status": 400,
+"body": {
+"success": false,
+"message": "API key ****abcd has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-352",
+"status": 200,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "API key ****abcd has been revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-353",
+"status": 401,
+"body": {
+"msg": "This access token ****ab12 is disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-split-354",
+"status": 403,
+"body": {
+"success": false,
+"message": "This access token ****ab12 is disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-split-355",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "This access token ****ab12 is disabled"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-split-356",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "This access token ****ab12 is disabled"
+}
+]
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-split-357",
+"status": 401,
+"body": {
+"success": false,
+"message": "您的 API Key：****abcd 无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-358",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "您的 API Key：****abcd 无效"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-359",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "您的 API Key：****abcd 无效"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-360",
+"status": 200,
+"body": {
+"error_msg": "您的 API Key：****abcd 无效"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-361",
+"status": 401,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "令牌 ****abcd 已过期"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-362",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "令牌 ****abcd 已过期"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-363",
+"status": 400,
+"body": {
+"error_msg": "令牌 ****abcd 已过期"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-364",
+"status": 200,
+"body": {
+"error": {
+"message": "令牌 ****abcd 已过期"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-365",
+"status": 401,
+"body": {
+"errors": [
+{
+"message": "该密钥（尾号abcd）已吊销"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-366",
+"status": 403,
+"body": {
+"error_msg": "该密钥（尾号abcd）已吊销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-367",
+"status": 400,
+"body": {
+"error": {
+"message": "该密钥（尾号abcd）已吊销"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-split-368",
+"status": 200,
+"body": {
+"message": "该密钥（尾号abcd）已吊销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "bare-identifier-369",
+"status": 401,
+"body": {
+"msg": "This access token ab12 is disabled"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "bare-identifier-370",
+"status": 403,
+"body": {
+"success": false,
+"message": "This access token ab12 is disabled"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "bare-identifier-371",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "This access token ab12 is disabled"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "bare-identifier-372",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "This access token ab12 is disabled"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-373",
+"status": 400,
+"body": {
+"error": {
+"message": "max_tokens is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-374",
+"status": 403,
+"body": {
+"error": {
+"message": "max_tokens is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-375",
+"status": 404,
+"body": {
+"error": {
+"message": "max_tokens is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-376",
+"status": 400,
+"body": {
+"error": {
+"message": "the token limit is invalid for this model"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-377",
+"status": 403,
+"body": {
+"error": {
+"message": "the token limit is invalid for this model"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-378",
+"status": 404,
+"body": {
+"error": {
+"message": "the token limit is invalid for this model"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-379",
+"status": 400,
+"body": {
+"error": {
+"message": "token count is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-380",
+"status": 403,
+"body": {
+"error": {
+"message": "token count is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-381",
+"status": 404,
+"body": {
+"error": {
+"message": "token count is invalid"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-382",
+"status": 400,
+"body": {
+"error": {
+"message": "密钥对应的模型不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-383",
+"status": 403,
+"body": {
+"error": {
+"message": "密钥对应的模型不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-384",
+"status": 404,
+"body": {
+"error": {
+"message": "密钥对应的模型不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-385",
+"status": 400,
+"body": {
+"error": {
+"message": "令牌可用渠道不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-386",
+"status": 403,
+"body": {
+"error": {
+"message": "令牌可用渠道不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-387",
+"status": 404,
+"body": {
+"error": {
+"message": "令牌可用渠道不存在"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-388",
+"status": 400,
+"body": {
+"error": {
+"message": "api key is required"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-389",
+"status": 403,
+"body": {
+"error": {
+"message": "api key is required"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-390",
+"status": 404,
+"body": {
+"error": {
+"message": "api key is required"
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "near-miss-391",
+"status": 400,
+"body": {
+"error": {
+"message": "Your api key does not have access. The model is invalid"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-392",
+"status": 403,
+"body": {
+"error": {
+"message": "Your api key does not have access. The model is invalid"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "near-miss-393",
+"status": 404,
+"body": {
+"error": {
+"message": "Your api key does not have access. The model is invalid"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-394",
+"status": 402,
+"body": {
+"error": {
+"message": "Insufficient Balance"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-395",
+"status": 403,
+"body": {
+"message": "Insufficient Balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-396",
+"status": 400,
+"body": {
+"detail": "Insufficient Balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-397",
+"status": 200,
+"body": {
+"error": "Insufficient Balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-398",
+"status": 402,
+"body": {
+"message": "insufficient account balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-399",
+"status": 403,
+"body": {
+"detail": "insufficient account balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-400",
+"status": 400,
+"body": {
+"error": "insufficient account balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-401",
+"status": 200,
+"body": {
+"msg": "insufficient account balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-402",
+"status": 402,
+"body": {
+"detail": "Your credit balance is too low"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-403",
+"status": 403,
+"body": {
+"error": "Your credit balance is too low"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-404",
+"status": 400,
+"body": {
+"msg": "Your credit balance is too low"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-405",
+"status": 200,
+"body": {
+"success": false,
+"message": "Your credit balance is too low"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-406",
+"status": 402,
+"body": {
+"error": "账户余额不足"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-407",
+"status": 403,
+"body": {
+"msg": "账户余额不足"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-408",
+"status": 400,
+"body": {
+"success": false,
+"message": "账户余额不足"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-409",
+"status": 200,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "账户余额不足"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-410",
+"status": 402,
+"body": {
+"msg": "余额不足，请充值"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-411",
+"status": 403,
+"body": {
+"success": false,
+"message": "余额不足，请充值"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-412",
+"status": 400,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "余额不足，请充值"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-413",
+"status": 200,
+"body": {
+"errors": [
+{
+"message": "余额不足，请充值"
+}
+]
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-414",
+"status": 402,
+"body": {
+"success": false,
+"message": "账户已欠费"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-415",
+"status": 403,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "账户已欠费"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-416",
+"status": 400,
+"body": {
+"errors": [
+{
+"message": "账户已欠费"
+}
+]
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-417",
+"status": 200,
+"body": {
+"error_msg": "账户已欠费"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-418",
+"status": 402,
+"body": {
+"base_resp": {
+"status_code": 9,
+"status_msg": "额度已用尽"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-419",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "额度已用尽"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-420",
+"status": 400,
+"body": {
+"error_msg": "额度已用尽"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-421",
+"status": 200,
+"body": {
+"error": {
+"message": "额度已用尽"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-422",
+"status": 402,
+"body": {
+"errors": [
+{
+"message": "用户额度不足"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-423",
+"status": 403,
+"body": {
+"error_msg": "用户额度不足"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-424",
+"status": 400,
+"body": {
+"error": {
+"message": "用户额度不足"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-425",
+"status": 200,
+"body": {
+"message": "用户额度不足"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-code-426",
+"status": 403,
+"body": {
+"error": {
+"code": "insufficient_quota"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "billing-code-427",
+"status": 403,
+"body": {
+"error": {
+"code": "insufficient_balance"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-code-428",
+"status": 403,
+"body": {
+"error": {
+"code": "Arrearage"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "billing-code-429",
+"status": 403,
+"body": {
+"error": {
+"code": "1113"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "ok-430",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+]
+},
+"expect": "ok",
+"reason": "有非空字符串型号且未报错",
+"grace": false
+},
+{
+"name": "ok-431",
+"status": 200,
+"body": {
+"models": [
+{
+"name": "models/gemini-9"
+}
+]
+},
+"expect": "ok",
+"reason": "有非空字符串型号且未报错",
+"grace": false
+},
+{
+"name": "empty-432",
+"status": 200,
+"body": {
+"data": []
+},
+"expect": "empty",
+"reason": "合法空目录，无可确认的型号",
+"grace": false
+},
+{
+"name": "empty-433",
+"status": 200,
+"body": {},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "empty-434",
+"status": 200,
+"body": {
+"object": "list"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "empty-435",
+"status": 200,
+"body": {
+"success": true,
+"message": ""
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "empty-436",
+"status": 200,
+"body": "<html>ok</html>",
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-K1-437",
+"status": 401,
+"body": {
+"message": "API key is no longer valid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K2-438",
+"status": 403,
+"body": {
+"message": "This API key was deactivated"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "review-K3-439",
+"status": 400,
+"body": {
+"message": "API key has been deleted"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K4-440",
+"status": 401,
+"body": {
+"message": "密钥已被撤销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K5-441",
+"status": 403,
+"body": {
+"message": "该令牌已被吊销，请换一把"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K6-442",
+"status": 401,
+"body": {
+"message": "认证失败：您提供的密钥不正确"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K7-443",
+"status": 401,
+"body": {
+"message": "Your API-Key has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K8-444",
+"status": 403,
+"body": {
+"message": "The supplied access token has expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K9-445",
+"status": 401,
+"body": {
+"error": {
+"type": "expired_token"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K10-446",
+"status": 200,
+"body": {
+"success": false,
+"msg": "API 密钥已作废"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K11-447",
+"status": 401,
+"body": {
+"error_description": "The API key has been revoked by its owner"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-K12-448",
+"status": 403,
+"body": {
+"error": {
+"code": "api_key_disabled",
+"message": "API key disabled; contact support in your region"
+}
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "review-P1-449",
+"status": 403,
+"body": {
+"message": "This API key is invalid for this IP"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P2-450",
+"status": 403,
+"body": {
+"message": "API key is invalid for the selected project"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P3-451",
+"status": 403,
+"body": {
+"message": "Your access to this model has been revoked"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P4-452",
+"status": 403,
+"body": {
+"message": "API key valid, but model ID invalid"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P5-453",
+"status": 403,
+"body": {
+"message": "Your token is invalid from this origin"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P6-454",
+"status": 401,
+"body": {
+"message": "密钥有效，来源 IP 不允许"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P7-455",
+"status": 403,
+"body": {
+"message": "Access denied by organisation policy"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P8-456",
+"status": 403,
+"body": {
+"message": "访问被权限策略拒绝"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P9-457",
+"status": 401,
+"body": {
+"message": "Invalid token for audience"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P10-458",
+"status": 403,
+"body": {
+"message": "Permission to access this resource has been revoked"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P11-459",
+"status": 403,
+"body": {
+"message": "密钥绑定的项目不存在"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-P12-460",
+"status": 403,
+"body": {
+"error": {
+"code": "group_not_allowed",
+"message": "Your subscription does not include this group"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-T1-461",
+"status": 504,
+"body": {
+"message": "Your API key has expired"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "review-T2-462",
+"status": 502,
+"body": {
+"message": "余额不足，请重试"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "review-T3-463",
+"status": 429,
+"body": {
+"message": "Token revoked"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T4-464",
+"status": 408,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "review-T5-465",
+"status": 503,
+"body": {
+"message": "request failed: Invalid API Key"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": true
+},
+{
+"name": "review-T6-466",
+"status": 200,
+"body": {
+"message": "Service not available right now"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T7-467",
+"status": 200,
+"body": {
+"message": "系统正在升级，请稍后重试"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T8-468",
+"status": 200,
+"body": {
+"message": "Proxy timeout"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T9-469",
+"status": 401,
+"body": {
+"message": "Authentication service unavailable"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T10-470",
+"status": 400,
+"body": {
+"message": "Service is busy, retry in 20s"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T11-471",
+"status": 403,
+"body": {
+"message": "临时维护：密钥已失效"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-T12-472",
+"status": 200,
+"body": {
+"code": 504,
+"message": "上游超时"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-B1-473",
+"status": 402,
+"body": {
+"message": "Payment required for this account"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B2-474",
+"status": 403,
+"body": {
+"message": "You have insufficient credits"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B3-475",
+"status": 400,
+"body": {
+"message": "Not enough credits to continue"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B4-476",
+"status": 403,
+"body": {
+"message": "Credit balance exhausted"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B5-477",
+"status": 403,
+"body": {
+"message": "余额已耗尽，需充值"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B6-478",
+"status": 200,
+"body": {
+"message": "账户可用余额不足，请充值"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B7-479",
+"status": 403,
+"body": {
+"message": "账户已经欠费，请续费"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B8-480",
+"status": 401,
+"body": {
+"message": "Your account is past due"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B9-481",
+"status": 403,
+"body": {
+"code": "insufficient_quota",
+"message": "Your current quota is exhausted"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-B10-482",
+"status": 400,
+"body": {
+"error": {
+"code": "accountoverdueerror"
+}
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B11-483",
+"status": 402,
+"body": {
+"message": "Billing is suspended"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false
+},
+{
+"name": "review-B12-484",
+"status": 403,
+"body": {
+"message": "此账户额度已用完，请充值"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-X1-485",
+"status": 200,
+"body": {
+"data": [
+{
+"id": "gpt-5"
+}
+],
+"success": false,
+"error": {
+"code": "invalid_api_key"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-X2-486",
+"status": 200,
+"body": {
+"data": [
+{
+"id": null
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-X3-487",
+"status": 200,
+"body": {
+"data": [],
+"models": [
+{
+"name": "gpt-5"
+}
+]
+},
+"expect": "ok",
+"reason": "有非空字符串型号且未报错",
+"grace": false
+},
+{
+"name": "review-X4-488",
+"status": 401,
+"body": {
+"errors": [
+"error",
+{
+"message": "API key expired"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-X5-489",
+"status": 200,
+"body": {
+"data": [
+{
+"id": ""
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-X6-490",
+"status": 200,
+"body": {
+"error": {
+"message": "Key is no longer valid"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "review-X7-491",
+"status": 403,
+"body": {
+"message": "Your free daily quota exceeded; resets tomorrow"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-X8-492",
+"status": 403,
+"body": {
+"message": "Monthly model quota exceeded"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review-X9-493",
+"status": 401,
+"body": {
+"message": "此 key 已暂停，请到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "review-X10-494",
+"status": 401,
+"body": {
+"message": "这把密钥已停用，请到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "review-X11-495",
+"status": 401,
+"body": {
+"message": "这把令牌已禁用，请到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "review-X12-496",
+"status": 401,
+"body": {
+"message": "令牌状态不可用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review-X13-497",
+"status": 401,
+"body": {
+"message": "API Key 已被禁用，请到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "limited-498",
+"status": 200,
+"body": {
+"success": false,
+"message": "model access has been revoked"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-499",
+"status": 200,
+"body": {
+"success": false,
+"message": "The model for your API key is disabled"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-500",
+"status": 200,
+"body": {
+"success": false,
+"message": "channel not found"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-501",
+"status": 200,
+"body": {
+"success": false,
+"message": "Invalid API key for this model"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-502",
+"status": 200,
+"body": {
+"success": false,
+"message": "工作区权限已撤回"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-503",
+"status": 200,
+"body": {
+"success": false,
+"message": "账户已停用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-504",
+"status": 200,
+"body": {
+"success": false,
+"message": "分组已暂停"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-505",
+"status": 200,
+"body": {
+"success": false,
+"message": "模型已禁用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-506",
+"status": 200,
+"body": {
+"success": false,
+"message": "地区已停用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-507",
+"status": 200,
+"body": {
+"success": false,
+"message": "该模型权限已撤回"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-508",
+"status": 200,
+"body": {
+"success": false,
+"message": "此密钥所属项目不存在"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-509",
+"status": 200,
+"body": {
+"success": false,
+"message": "模型额度已用尽"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-510",
+"status": 200,
+"body": {
+"success": false,
+"message": "今日次数已用完"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "limited-511",
+"status": 200,
+"body": {
+"success": false,
+"message": "Your API key is invalid from this region"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "paused-512",
+"status": 200,
+"body": {
+"success": false,
+"message": "密钥已经被停用"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "paused-513",
+"status": 200,
+"body": {
+"success": false,
+"message": "Your access token has been suspended"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "paused-514",
+"status": 200,
+"body": {
+"success": false,
+"message": "API key disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false
+},
+{
+"name": "dead-515",
+"status": 200,
+"body": {
+"success": false,
+"message": "密钥已删除"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-516",
+"status": 200,
+"body": {
+"success": false,
+"message": "令牌被撤销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-517",
+"status": 200,
+"body": {
+"success": false,
+"message": "API key was revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "dead-518",
+"status": 200,
+"body": {
+"success": false,
+"message": "This token has been deleted"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false
+},
+{
+"name": "unconfirmed-519",
+"status": 200,
+"body": {
+"success": false,
+"message": "暂停服务维护"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "unconfirmed-520",
+"status": 200,
+"body": {
+"success": false,
+"message": "已被撤销"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "unconfirmed-521",
+"status": 200,
+"body": {
+"success": false,
+"message": "api key provided but request format invalid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "unconfirmed-522",
+"status": 200,
+"body": {
+"success": false,
+"message": "token budget is invalid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "unconfirmed-523",
+"status": 200,
+"body": {
+"success": false,
+"message": "用户状态不可用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "unconfirmed-524",
+"status": 200,
+"body": {
+"success": false,
+"message": "unknown error"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "type-525",
+"status": 200,
+"body": {
+"data": [
+{
+"id": "   "
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "type-526",
+"status": 200,
+"body": {
+"data": [
+{
+"id": 5
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "type-527",
+"status": 200,
+"body": {
+"data": [
+{
+"id": true
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "type-528",
+"status": 200,
+"body": {
+"data": [
+{
+"id": {}
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-529",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"success": false
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-530",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"ok": false
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-531",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"failure": true
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-532",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"failed": true
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-533",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"authenticated": false
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-534",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"error": "error"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-535",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"errors": [
+"failure"
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "conflict-536",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"code": 999
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "mixed-537",
+"status": 200,
+"body": {
+"errors": [
+1,
+"API key expired",
+{
+"message": "other"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "mixed-538",
+"status": 200,
+"body": {
+"data": [
+null,
+{
+"id": 5
+},
+{
+"name": "gpt-5"
+}
+]
+},
+"expect": "ok",
+"reason": "有非空字符串型号且未报错",
+"grace": false
+},
+{
+"name": "Z3-539",
+"status": 403,
+"body": {
+"message": "API key is disabled for the models endpoint only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_catalog",
+"call": "scope_catalog"
+},
+{
+"name": "Z4-540",
+"status": 403,
+"body": {
+"message": "API key is disabled for listing models"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_catalog",
+"call": "scope_catalog"
+},
+{
+"name": "catalog-541",
+"status": 403,
+"body": {
+"message": "这把钥匙仅在列出模型时被禁用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_catalog",
+"call": "scope_catalog"
+},
+{
+"name": "catalog-path-542",
+"status": 403,
+"body": {
+"message": "Token disabled for GET /v1/models"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_catalog",
+"call": "scope_catalog"
+},
+{
+"name": "P2-543",
+"status": 403,
+"body": {
+"message": "该密钥已禁用图像生成功能"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_image",
+"call": "scope_image"
+},
+{
+"name": "Y8-544",
+"status": 403,
+"body": {
+"message": "Your API key has been disabled for the images endpoint"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_image",
+"call": "scope_image"
+},
+{
+"name": "image-545",
+"status": 403,
+"body": {
+"message": "Token revoked for image generation only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_image",
+"call": "scope_image"
+},
+{
+"name": "image-zh-546",
+"status": 403,
+"body": {
+"message": "此令牌无权生成图片"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_image",
+"call": "scope_image"
+},
+{
+"name": "Z5-547",
+"status": 403,
+"body": {
+"message": "API key is invalid for the requested operation, but valid for chat."
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "Z5-full-548",
+"status": 403,
+"body": {
+"message": "This API key is invalid for the requested operation, but valid for chat."
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "P3-549",
+"status": 403,
+"body": {
+"message": "The API key is invalid for the requested resource"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "operation-550",
+"status": 403,
+"body": {
+"message": "令牌对该操作无效"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "operation-zh-551",
+"status": 403,
+"body": {
+"message": "无效的密钥，仅限当前操作"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "Z1-552",
+"status": 403,
+"body": {
+"message": "Your API key is disabled for this endpoint only. Other endpoints are available."
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "Z6-553",
+"status": 403,
+"body": {
+"message": "Token expired for this endpoint only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "Z7-554",
+"status": 403,
+"body": {
+"message": "Your API key is disabled for this API only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "Z8-555",
+"status": 403,
+"body": {
+"message": "API key is valid, but disabled for this endpoint"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "P1-556",
+"status": 403,
+"body": {
+"message": "Your API key is disabled for this endpoint"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "endpoint-557",
+"status": 403,
+"body": {
+"message": "密钥已停用此接口"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "path-558",
+"status": 403,
+"body": {
+"message": "Token suspended on /v1/audio"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "endpoint-zh-559",
+"status": 403,
+"body": {
+"message": "当前接口不允许使用此令牌"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "Y6-560",
+"status": 403,
+"body": {
+"message": "Token invalid for this operation: missing permissions"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "Z2-561",
+"status": 403,
+"body": {
+"message": "This token is invalid for the requested scope"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "P7-562",
+"status": 403,
+"body": {
+"message": "Access token invalid for scope billing.read"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "permission-563",
+"status": 403,
+"body": {
+"message": "该密钥已禁用写入权限"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "scope-564",
+"status": 403,
+"body": {
+"message": "令牌无效：缺少授权范围"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "feature-565",
+"status": 403,
+"body": {
+"message": "The token is disabled for file uploads"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "feature-zh-566",
+"status": 403,
+"body": {
+"message": "此令牌已停用语音转写功能"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "chat-567",
+"status": 403,
+"body": {
+"message": "Access token is invalid for chat"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "search-568",
+"status": 403,
+"body": {
+"message": "该密钥已禁用搜索"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "scope-code-569",
+"status": 403,
+"body": {
+"code": "insufficient_scope"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "scope-code-570",
+"status": 403,
+"body": {
+"code": "endpoint_disabled"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "scope-code-571",
+"status": 403,
+"body": {
+"code": "feature_disabled"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "scope-code-572",
+"status": 403,
+"body": {
+"code": "operation_not_permitted"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_operation",
+"call": "scope_operation"
+},
+{
+"name": "scope-code-573",
+"status": 403,
+"body": {
+"code": "list_models_forbidden"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_catalog",
+"call": "scope_catalog"
+},
+{
+"name": "scope-code-574",
+"status": 403,
+"body": {
+"code": "image_generation_disabled"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_image",
+"call": "scope_image"
+},
+{
+"name": "Z4-whole-575",
+"status": 403,
+"body": {
+"message": "API key is disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "Z5-whole-576",
+"status": 403,
+"body": {
+"message": "API key is invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid",
+"call": "key_invalid"
+},
+{
+"name": "Y6-whole-577",
+"status": 403,
+"body": {
+"message": "Token invalid"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid",
+"call": "key_invalid"
+},
+{
+"name": "P2-whole-578",
+"status": 403,
+"body": {
+"message": "该密钥已禁用"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "D3-579",
+"status": 403,
+"body": {
+"message": "凭据已失效，请重新创建"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid",
+"call": "key_invalid"
+},
+{
+"name": "whole-580",
+"status": 403,
+"body": {
+"message": "This API key has been revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid",
+"call": "revoked"
+},
+{
+"name": "S9-581",
+"status": 403,
+"body": {
+"message": "这把 key 已暂停，无法在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "Y9-582",
+"status": 403,
+"body": {
+"message": "此 key 已暂停，仅管理员可恢复，无法自行恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "admin-583",
+"status": 403,
+"body": {
+"message": "密钥已暂停，仅管理员可以在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "negative-584",
+"status": 403,
+"body": {
+"message": "密钥已停用，你不可以在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "negative-en-585",
+"status": 403,
+"body": {
+"message": "Token disabled; you cannot resume it in the dashboard"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "admin-en-586",
+"status": 403,
+"body": {
+"message": "Key suspended; only an administrator can resume it in the console"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "passive-587",
+"status": 403,
+"body": {
+"message": "Key disabled; it may be reactivated"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused",
+"call": "paused"
+},
+{
+"name": "S6-588",
+"status": 403,
+"body": {
+"message": "密钥状态为停用，请在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume",
+"call": "paused_resume"
+},
+{
+"name": "self-589",
+"status": 403,
+"body": {
+"message": "密钥已暂停，您可以自行到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume",
+"call": "paused_resume"
+},
+{
+"name": "self-en-590",
+"status": 403,
+"body": {
+"message": "Key suspended; you can resume it in the dashboard"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume",
+"call": "paused_resume"
+},
+{
+"name": "unclear-591",
+"status": 403,
+"body": {
+"code": "api_key_disabled",
+"message": "Key disabled for this endpoint"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-592",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "API key revoked"
+},
+{
+"message": "endpoint disabled"
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-593",
+"status": 403,
+"body": {
+"message": "Token disabled globally but disabled only for this operation"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-594",
+"status": 403,
+"body": {
+"message": "API key suspended for an unspecified target"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-595",
+"status": 403,
+"body": {
+"message": "Invalid API key for a custom target"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-596",
+"status": 403,
+"body": {
+"message": "Token invalid but still valid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "unclear-597",
+"status": 403,
+"body": {
+"message": "密钥已禁用某项未知能力"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed",
+"call": "denied"
+},
+{
+"name": "Y10-598",
+"status": 403,
+"body": {
+"message": "The token has been revoked for this channel only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "P4-599",
+"status": 403,
+"body": {
+"message": "API key revoked for access to this model"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "success-detail-600",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"message": "Available endpoints and permissions"
+},
+"expect": "ok",
+"reason": "有非空字符串型号且未报错",
+"grace": false
+},
+{
+"name": "call-code-601",
+"status": 403,
+"body": {
+"code": "api_key_revoked"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"call": "revoked"
+},
+{
+"name": "call-code-602",
+"status": 403,
+"body": {
+"code": "group_not_allowed"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "group_revoked"
+},
+{
+"name": "call-code-603",
+"status": 403,
+"body": {
+"code": "invalid_api_key"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"call": "key_invalid"
+},
+{
+"name": "call-code-604",
+"status": 403,
+"body": {
+"code": "api_key_expired"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"call": "key_invalid"
+},
+{
+"name": "call-code-605",
+"status": 403,
+"body": {
+"code": "api_key_not_found"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"call": "key_invalid"
+},
+{
+"name": "call-code-606",
+"status": 403,
+"body": {
+"code": "api_key_disabled"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"call": "paused"
+},
+{
+"name": "call-code-607",
+"status": 403,
+"body": {
+"code": "insufficient_quota"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "quota_used"
+},
+{
+"name": "call-code-608",
+"status": 403,
+"body": {
+"code": "insufficient_user_quota"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "quota_used"
+},
+{
+"name": "call-code-609",
+"status": 403,
+"body": {
+"code": "api_key_quota_exhausted"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "quota_used"
+},
+{
+"name": "call-code-610",
+"status": 403,
+"body": {
+"code": "insufficient_balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false,
+"call": "arrears"
+},
+{
+"name": "call-code-611",
+"status": 403,
+"body": {
+"code": "arrearage"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false,
+"call": "arrears"
+},
+{
+"name": "call-code-612",
+"status": 403,
+"body": {
+"code": "accountoverdueerror"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false,
+"call": "arrears"
+},
+{
+"name": "call-code-613",
+"status": 403,
+"body": {
+"code": "1113"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false,
+"call": "arrears"
+},
+{
+"name": "call-code-614",
+"status": 403,
+"body": {
+"code": "unsupported_country_region_territory"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "region"
+},
+{
+"name": "call-code-615",
+"status": 403,
+"body": {
+"code": "unsupported_country"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "region"
+},
+{
+"name": "call-code-616",
+"status": 403,
+"body": {
+"code": "rate_limit_exceeded"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "rate_limited"
+},
+{
+"name": "call-code-617",
+"status": 403,
+"body": {
+"code": "rate_limit_error"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "rate_limited"
+},
+{
+"name": "call-code-618",
+"status": 403,
+"body": {
+"code": "1302"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "rate_limited"
+},
+{
+"name": "call-code-619",
+"status": 403,
+"body": {
+"code": "1305"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "rate_limited"
+},
+{
+"name": "call-code-620",
+"status": 403,
+"body": {
+"code": "model_not_found"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "no_model"
+},
+{
+"name": "call-code-621",
+"status": 403,
+"body": {
+"code": "model_not_available"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "no_model"
+},
+{
+"name": "call-code-622",
+"status": 403,
+"body": {
+"code": "invalidendpointormodel.notfound"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "no_model"
+},
+{
+"name": "call-code-623",
+"status": 403,
+"body": {
+"code": "modelnotopen"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "not_open"
+},
+{
+"name": "call-code-624",
+"status": 403,
+"body": {
+"code": "accessdenied.unpurchased"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "not_open"
+},
+{
+"name": "call-code-625",
+"status": 403,
+"body": {
+"code": "unsupported_parameter"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "bad_request"
+},
+{
+"name": "call-code-626",
+"status": 403,
+"body": {
+"code": "unsupported_value"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "bad_request"
+},
+{
+"name": "call-code-627",
+"status": 403,
+"body": {
+"code": "content_filter"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "filtered"
+},
+{
+"name": "call-code-628",
+"status": 403,
+"body": {
+"code": "content_policy_violation"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "filtered"
+},
+{
+"name": "call-code-629",
+"status": 403,
+"body": {
+"code": "data_inspection_failed"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "filtered"
+},
+{
+"name": "call-phrase-630",
+"status": 413,
+"body": {
+"message": "request entity too large"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "too_large"
+},
+{
+"name": "call-phrase-631",
+"status": 400,
+"body": {
+"message": "payload too large"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "too_large"
+},
+{
+"name": "call-phrase-632",
+"status": 400,
+"body": {
+"message": "upstream (1008)"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "upstream_broke"
+},
+{
+"name": "call-phrase-633",
+"status": 200,
+"body": {
+"message": "insufficient balance"
+},
+"expect": "arrears",
+"reason": "账户余额或账单被拒",
+"grace": false,
+"call": "upstream_broke"
+},
+{
+"name": "call-phrase-634",
+"status": 403,
+"body": {
+"message": "tokens used up"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "quota_used"
+},
+{
+"name": "call-phrase-635",
+"status": 403,
+"body": {
+"message": "free quota"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "quota_used"
+},
+{
+"name": "call-phrase-636",
+"status": 403,
+"body": {
+"message": "分组不再支持"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "group_revoked"
+},
+{
+"name": "call-phrase-637",
+"status": 403,
+"body": {
+"message": "account has not activated"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "not_open"
+},
+{
+"name": "call-phrase-638",
+"status": 400,
+"body": {
+"message": "unsupported parameter"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "bad_request"
+},
+{
+"name": "call-phrase-639",
+"status": 400,
+"body": {
+"message": "unknown parameter"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "bad_request"
+},
+{
+"name": "call-phrase-640",
+"status": 404,
+"body": {
+"message": "no available channel"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "no_model"
+},
+{
+"name": "call-phrase-641",
+"status": 403,
+"body": {
+"message": "no longer available"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "no_model"
+},
+{
+"name": "call-phrase-642",
+"status": 403,
+"body": {
+"message": "key revoked for the requested operation"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"call": "scope_operation"
+},
+{
+"name": "call-phrase-643",
+"status": 403,
+"body": {
+"message": "invalid token count"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "denied"
+},
+{
+"name": "call-phrase-644",
+"status": 429,
+"body": {
+"message": "API key revoked"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "rate_limited"
+},
+{
+"name": "call-phrase-645",
+"status": 401,
+"body": {
+"message": "unauthorized"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"call": "denied"
+},
+{
+"name": "review42-mixed1-646",
+"status": 403,
+"body": {
+"message": "该密钥已禁用 GPT-4o 模型，其他模型正常"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "review42-mixed2-647",
+"status": 403,
+"body": {
+"message": "该令牌已禁用 TTS，仍可调用文本模型"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-mixed3-648",
+"status": 403,
+"body": {
+"message": "该令牌已禁用 /v1/audio/speech，其他路径不受影响"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "review42-mixed4-649",
+"status": 403,
+"body": {
+"message": "密钥已暂停 gpt-5 的调用，其他模型可用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "review42-mixed5-650",
+"status": 403,
+"body": {
+"message": "API key disabled: access to the image API is blocked, chat remains available"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-mixed6-651",
+"status": 403,
+"body": {
+"message": "API key disabled: cannot use this model; all other models are enabled"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "review42-mixed7-652",
+"status": 403,
+"body": {
+"message": "API key invalid: missing required role to view usage"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "review42-mixed8-653",
+"status": 403,
+"body": {
+"message": "Key invalid for API version 2; use version 1 instead"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_endpoint",
+"call": "scope_endpoint"
+},
+{
+"name": "review42-mixed9-654",
+"status": 403,
+"body": {
+"message": "This key is invalid when requesting streaming responses"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-mixed10-655",
+"status": 403,
+"body": {
+"message": "Invalid token: insufficient privileges to view billing information"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "review42-mixed11-656",
+"status": 403,
+"body": {
+"message": "Token invalid: write access required, token is read-only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "review42-mixed12-657",
+"status": 403,
+"body": {
+"message": "当前密钥已禁用 GPT 系列，仍可访问其他系列"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "review42-pair1-658",
+"status": 403,
+"body": {
+"message": "该密钥已禁用语音识别，文本服务正常"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-pair2-659",
+"status": 403,
+"body": {
+"message": "该密钥已禁用 语音识别，文本服务正常"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-pair3-660",
+"status": 403,
+"body": {
+"message": "该密钥已禁用语音转写，文本服务正常"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_feature",
+"call": "scope_feature"
+},
+{
+"name": "review42-pair4-661",
+"status": 403,
+"body": {
+"message": "该密钥已禁用 gpt-5，其他模型可用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "model",
+"call": "no_model"
+},
+{
+"name": "review42-pair6-662",
+"status": 403,
+"body": {
+"message": "API key invalid: missing required permission to view usage"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "review42-Q1-663",
+"status": 403,
+"body": {
+"message": "Your API key has been disabled for the files endpoint only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q2-664",
+"status": 403,
+"body": {
+"message": "Token invalid for this operation: administrative privileges required"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q3-665",
+"status": 403,
+"body": {
+"message": "API key is invalid for accessing that resource"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q4-666",
+"status": 403,
+"body": {
+"message": "This key is disabled for fine-tuning jobs"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q5-667",
+"status": 403,
+"body": {
+"message": "API key suspended for use with the audio API"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q6-668",
+"status": 403,
+"body": {
+"message": "Your API key is invalid for the selected workspace"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q7-669",
+"status": 403,
+"body": {
+"message": "Token is disabled for chat completions only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q8-670",
+"status": 403,
+"body": {
+"message": "API key invalid for the requested model family"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q9-671",
+"status": 403,
+"body": {
+"message": "This key was revoked for deployment abc only"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review42-Q10-672",
+"status": 403,
+"body": {
+"message": "The API key is not valid for this service"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review42-Q11-673",
+"status": 403,
+"body": {
+"message": "API key is disabled for text-to-speech"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q12-674",
+"status": 403,
+"body": {
+"message": "Access token expired for this scope only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q13-675",
+"status": 403,
+"body": {
+"message": "API key is disabled for accessing /v1/files"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q14-676",
+"status": 403,
+"body": {
+"message": "This API key does not have permission to list models"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q15-677",
+"status": 403,
+"body": {
+"message": "您的密钥已禁用图片生成，仅允许文本对话"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q16-678",
+"status": 403,
+"body": {
+"message": "该令牌已停用语音转写服务"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q17-679",
+"status": 403,
+"body": {
+"message": "此密钥已暂停批量推理功能"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q18-680",
+"status": 403,
+"body": {
+"message": "该密钥已禁用文件下载"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q19-681",
+"status": 403,
+"body": {
+"message": "当前密钥已禁用联网搜索"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q20-682",
+"status": 403,
+"body": {
+"message": "该令牌已禁用音频转码"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q21-683",
+"status": 403,
+"body": {
+"message": "当前密钥无权执行这一操作"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q22-684",
+"status": 403,
+"body": {
+"message": "此令牌仅在当前项目中无效"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q23-685",
+"status": 403,
+"body": {
+"message": "这把钥匙已暂停访问模型目录"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q24-686",
+"status": 403,
+"body": {
+"message": "密钥已禁用流式输出，普通请求不受影响"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q25-687",
+"status": 403,
+"body": {
+"message": "在当前工作区，此令牌无效，其他工作区可用"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-Q26-688",
+"status": 403,
+"body": {
+"message": "当前模型不支持此密钥，密钥在其他模型上有效"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review42-Q27-689",
+"status": 403,
+"body": {
+"message": "本渠道暂不支持该令牌，其他渠道正常"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false
+},
+{
+"name": "review42-Q28-690",
+"status": 403,
+"body": {
+"message": "该密钥已停用语音识别，请改用文本"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false
+},
+{
+"name": "review42-D1-691",
+"status": 403,
+"body": {
+"message": "Your API key was revoked by its owner today"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D2-692",
+"status": 403,
+"body": {
+"message": "This API key has been revoked permanently"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D3-693",
+"status": 403,
+"body": {
+"message": "Your API key has been deleted by the owner"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D4-694",
+"status": 403,
+"body": {
+"message": "The supplied key has expired. Generate another one."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D5-695",
+"status": 403,
+"body": {
+"message": "This token is no longer valid. Please rotate it."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D6-696",
+"status": 403,
+"body": {
+"message": "Your API key has been revoked for all requests"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D7-697",
+"status": 403,
+"body": {
+"message": "The API key has been revoked across all endpoints"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D8-698",
+"status": 403,
+"body": {
+"message": "此 API 密钥已被撤销，请重新创建"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D9-699",
+"status": 403,
+"body": {
+"message": "您使用的令牌已作废，不能继续使用"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D10-700",
+"status": 403,
+"body": {
+"message": "该密钥已经失效，需换新"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D11-701",
+"status": 403,
+"body": {
+"message": "你的钥匙已过期，请更换"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D12-702",
+"status": 403,
+"body": {
+"message": "本密钥已被吊销，所有接口均不可用"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D13-703",
+"status": 403,
+"body": {
+"message": "该令牌已经被删除"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-D14-704",
+"status": 403,
+"body": {
+"message": "此密钥已永久撤销"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review42-S1-705",
+"status": 403,
+"body": {
+"message": "The API key was suspended by your administrator"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S2-706",
+"status": 403,
+"body": {
+"message": "Your API key is disabled. Please reactivate it in the dashboard."
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume"
+},
+{
+"name": "review42-S3-707",
+"status": 403,
+"body": {
+"message": "This token has been deactivated by the owner"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S4-708",
+"status": 403,
+"body": {
+"message": "Your API key is suspended until further notice"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S5-709",
+"status": 403,
+"body": {
+"message": "The API key was disabled for all services"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S6-710",
+"status": 403,
+"body": {
+"message": "This key has been paused by its owner"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S7-711",
+"status": 403,
+"body": {
+"message": "API key disabled across all endpoints"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S8-712",
+"status": 403,
+"body": {
+"message": "该密钥已经被暂停，请到后台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume"
+},
+{
+"name": "review42-S9-713",
+"status": 403,
+"body": {
+"message": "此 API 密钥已停用，可在控制台启用"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume"
+},
+{
+"name": "review42-S10-714",
+"status": 403,
+"body": {
+"message": "你的令牌已冻结，必须联系管理员"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S11-715",
+"status": 403,
+"body": {
+"message": "这把钥匙已被禁用，请重新生成"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-S12-716",
+"status": 403,
+"body": {
+"message": "此密钥已暂停使用，请到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume"
+},
+{
+"name": "review42-S13-717",
+"status": 403,
+"body": {
+"message": "这把密钥已停用，请在控制台重新启用"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused_resume"
+},
+{
+"name": "review42-S14-718",
+"status": 403,
+"body": {
+"message": "令牌已暂停，禁止恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N1-719",
+"status": 403,
+"body": {
+"message": "密钥已暂停，暂时无法在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N2-720",
+"status": 403,
+"body": {
+"message": "令牌已暂停，只有管理员可以在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N3-721",
+"status": 403,
+"body": {
+"message": "此密钥已暂停，您不能在后台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N4-722",
+"status": 403,
+"body": {
+"message": "This key has been disabled. Only administrators may reactivate it in the console."
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N5-723",
+"status": 403,
+"body": {
+"message": "Key suspended. You cannot reactivate it in the dashboard."
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N6-724",
+"status": 403,
+"body": {
+"message": "令牌已停用，请勿到控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N7-725",
+"status": 403,
+"body": {
+"message": "此密钥已停用，用户不可在控制台恢复"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review42-N8-726",
+"status": 403,
+"body": {
+"message": "This token is suspended. You can reactivate it in the console only after support approval."
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "unknown-tail-727",
+"status": 403,
+"body": {
+"message": "该令牌已停用　不明项"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "unknown-tail-728",
+"status": 403,
+"body": {
+"message": "API key suspended: arbitrary_object"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "unknown-tail-729",
+"status": 403,
+"body": {
+"message": "For custom use, token invalid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "unknown-tail-730",
+"status": 403,
+"body": {
+"message": "仅供测试，该密钥已禁用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "unknown-tail-731",
+"status": 403,
+"body": {
+"message": "其他用途正常。此密钥已失效"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "other-field-732",
+"status": 403,
+"body": {
+"message": "API key is disabled",
+"detail": "Other uses still work; read-only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission"
+},
+{
+"name": "structured-733",
+"status": 403,
+"body": {
+"code": "invalid_api_key",
+"message": "Authentication failed."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "structured-734",
+"status": 403,
+"body": {
+"code": "api_key_paused",
+"detail": "Contact the provider."
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review43-C12-735",
+"status": 403,
+"body": {
+"message": "此令牌可用于查询。执行写入时，令牌无效。"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_write",
+"call": "scope_write"
+},
+{
+"name": "review43-P02-736",
+"status": 403,
+"body": {
+"message": "执行写入时，令牌无效。此令牌可用于查询。"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_write",
+"call": "scope_write"
+},
+{
+"name": "review43-P05-737",
+"status": 403,
+"body": {
+"message": "This token works with GET. On POST the token is invalid."
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_post",
+"call": "scope_post"
+},
+{
+"name": "review43-P08-738",
+"status": 403,
+"body": {
+"error": {
+"message": "此令牌可用于查询。\n执行写入时，令牌无效。"
+}
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_write",
+"call": "scope_write"
+},
+{
+"name": "review43-C05-739",
+"status": 403,
+"body": {
+"message": "通用对话正常。访问音频时该密钥已停用。"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_audio",
+"call": "scope_audio"
+},
+{
+"name": "review43-query-740",
+"status": 403,
+"body": {
+"message": "执行查询时，令牌无效"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_query",
+"call": "scope_query"
+},
+{
+"name": "review43-prefix-741",
+"status": 403,
+"body": {
+"message": "On POST the token is invalid"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_post",
+"call": "scope_post"
+},
+{
+"name": "review43-nested-742",
+"status": 403,
+"body": {
+"message": {
+"message": "Your token is invalid"
+},
+"detail": "On POST"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_post",
+"call": "scope_post"
+},
+{
+"name": "review43-reverse-743",
+"status": 403,
+"body": {
+"errors": [
+"执行写入时",
+{
+"message": "令牌无效"
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_write",
+"call": "scope_write"
+},
+{
+"name": "review43-split-744",
+"status": 403,
+"body": {
+"message": "API key revoked",
+"detail": "read-only"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_permission",
+"call": "scope_permission"
+},
+{
+"name": "review43-array-745",
+"status": 403,
+"body": {
+"message": "此密钥已暂停",
+"errors": [
+{
+"detail": {
+"message": "访问音频时"
+}
+}
+]
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_audio",
+"call": "scope_audio"
+},
+{
+"name": "review43-residual-746",
+"status": 403,
+"body": {
+"message": "API key gpt4 invalid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-747",
+"status": 403,
+"body": {
+"message": "令牌无效",
+"detail": "令牌无效"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-748",
+"status": 403,
+"body": {
+"message": "备用密钥已停用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-749",
+"status": 403,
+"body": {
+"message": "For an unknown purpose: token revoked"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-750",
+"status": 403,
+"body": {
+"message": "The other API key is invalid"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-751",
+"status": 403,
+"body": {
+"message": "仅供预览。令牌无效"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-752",
+"status": 403,
+"body": {
+"message": "附加说明。此密钥已停用"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-753",
+"status": 403,
+"body": {
+"message": "API key revoked. Another sentence."
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-754",
+"status": 403,
+"body": {
+"message": "密钥已撤销",
+"errors": [
+{
+"message": {
+"detail": "还可以正常使用"
+}
+}
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-755",
+"status": 403,
+"body": {
+"message": "This key is invalid",
+"error": {
+"message": "It works here."
+}
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-756",
+"status": 403,
+"body": {
+"detail": "other",
+"message": "API key expired"
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-residual-757",
+"status": 403,
+"body": {
+"errors": [
+{
+"message": "密钥已暂停"
+},
+"此密钥仍可用"
+]
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-pure-758",
+"status": 403,
+"body": {
+"message": "该令牌已被撤销，请重新申请"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review43-pure-759",
+"status": 403,
+"body": {
+"message": "此密钥已暂时停用，请联系平台"
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review43-pure-760",
+"status": 403,
+"body": {
+"message": "HTTP 401: Your token is invalid.",
+"detail": "request_id: abcd-1234"
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review43-pure-761",
+"status": 403,
+"body": {
+"errors": [
+1,
+"API key expired",
+{
+"message": "request_id: abcd-1234"
+}
+]
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review43-pure-762",
+"status": 403,
+"body": {
+"message": {
+"message": "This API key has been revoked"
+}
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+},
+{
+"name": "review43-pure-763",
+"status": 403,
+"body": {
+"errors": [
+{
+"detail": "此密钥已暂停"
+},
+{
+"message": "请联系平台"
+}
+]
+},
+"expect": "paused",
+"reason": "仅暂停这把钥匙，不代表永久作废",
+"grace": false,
+"why": "paused"
+},
+{
+"name": "review43-list-764",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"errors": [
+{
+"message": "令牌无效"
+}
+],
+"detail": "执行写入时"
+},
+"expect": "limited",
+"reason": "权限、来源或次数受限，不能推断钥匙失效",
+"grace": false,
+"why": "scope_write"
+},
+{
+"name": "review43-list-765",
+"status": 200,
+"body": {
+"object": "list",
+"data": [
+{
+"id": "gpt-9"
+}
+],
+"message": "Token revoked",
+"detail": "It still works."
+},
+"expect": "unconfirmed",
+"reason": "无有效认证证据或站点异常",
+"grace": false,
+"why": "unconfirmed"
+},
+{
+"name": "review43-code-766",
+"status": 403,
+"body": {
+"error": {
+"code": "invalid_api_key",
+"message": "Authentication error."
+},
+"detail": "See the dashboard."
+},
+"expect": "dead",
+"reason": "站点明确否定当前钥匙",
+"grace": false,
+"why": "key_invalid"
+}
+]

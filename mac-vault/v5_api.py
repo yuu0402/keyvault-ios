@@ -5,6 +5,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from hashlib import sha256
 import re
+import logging
 import secrets
 import subprocess
 import threading
@@ -14,13 +15,16 @@ from urllib.parse import unquote, urlsplit
 from vault import API, Rate, HttpError, bounded, encoded, require_device
 from vault_data import MODEL, PublicFields, label, strict_json, VaultError
 from vault_upstream import RefreshGuard, RefreshExpired
-from v5_checks import Call, check, complete, DENIED, FIXED, short_verdict, conversational
+from v5_checks import Call, check, complete, DENIED, FIXED, short_verdict, conversational, settle as commit_verification
 from v5_sources import valid_path, sync, view
-from usable import CAP, note as note_usable, plan, stability_host
-from v5_state import (DEFAULTS, RANGES, alerts, canon, clean, edit, fail, fields, item_view, reserve_fingerprint,
+from usable import CAP, FATAL, direct_site, note as note_usable, plan, stability_host
+from v5_state import (DEFAULTS, RANGES, alerts, canon, clean, edit, fail, fields, item_view, reserve_fingerprint, site,
                       now, require, upgrade, watching, transitions, testable, relay, duplicate_groups, blank_quota, obsolete, wallets)
 
-DIRECT = {"/v2/" + p for p in ("overview", "items", "settings", "ccswitch/rollback", "check-all", "sources", "backup")}
+DIRECT = {"/v2/" + p for p in ("overview", "items", "settings", "ccswitch/rollback", "check-all", "sources", "backup",
+                               "verify")}
+VERIFY_SECONDS = 1800  # every key and its model list are read again, free of charge, this often
+ASK_SECONDS = 300      # opening the App or pulling down may bring that forward, no closer than this
 PATH = re.compile(r"/v2/(?:(items)/([a-f0-9]{32})/(check|test|update|delete|activate)|"
                   r"(sources)/([a-f0-9]{32})/(sync|delete|reveal)|(alerts)/([A-Za-z0-9_%:-]{1,180})/(dismiss))")
 ALL = ("models", "quota", "probe")
@@ -92,6 +96,8 @@ class Service(API):
         self.reveals = Rate(20, 40)
         self.batch = threading.Lock()
         self.stop = threading.Event()
+        self.wake = threading.Event()
+        self.asked = 0
         self.lanes = threading.BoundedSemaphore(3)
         self.busy_until = {}
 
@@ -149,6 +155,12 @@ class Service(API):
                 ident, op = path.split("/")[3:]
                 ident = unquote(ident)
             result = {}
+            if group == "verify":
+                # Only free reads are queued; the watcher does them, never a model request.
+                fields(body, ())
+                require(self.online, 409)
+                self.verify_now()
+                return {"queued": True}
             if group == "backup":
                 # The phone encrypts before sending; this service only ever holds the ciphertext.
                 fields(body, ("blob", "count", "previous"))
@@ -471,13 +483,18 @@ class Service(API):
                     err.retry = int(wait) + 1
                     raise err
             if scheduled:
-                require(group == "items" and what == ["quota"] and expected is not None and watching(row), 409)
+                require(group == "items" and what in (["quota"], ["verify"]) and expected is not None and watching(row), 409)
                 moment = time.time()
-                interval = state["settings"]["refresh_minutes"] * 60
-                require(moment - row.get("watch_at", 0) >= interval and moment >= row.get("retry_at", 0), 429)
                 prior_watch = row.get("watch_at")
                 # Reserve durably before I/O, including failures and restarts.
-                row["watch_at"] = moment
+                if what == ["verify"]:
+                    require(self.verify_due(row, moment), 429)
+                    row["verify_at"] = moment
+                else:
+                    require(self.due(row, moment, self.interval(state)) and not self.held(row.get("retry_at", 0), moment), 429)
+                    row["watch_at"] = moment
+                    if direct_site(site(row)):
+                        row["verify_at"] = moment
                 before = deepcopy(row)
                 self.store.save(fd, vid, state)
             elif self.online and op == "check" and what in (["fingerprint"], ["auth"], ["catalog"], ["usable"],
@@ -560,7 +577,7 @@ class Service(API):
                     else:
                         target["watch_at"] = prior_watch
                 # Unsupported vendors have no endpoint; do not spin every minute.
-                delay = state["settings"]["refresh_minutes"] * 60 if target["quota_v5"]["state"] == "unsupported" else 30
+                delay = self.interval(state) if target["quota_v5"]["state"] == "unsupported" else 30
                 target["retry_at"] = time.time() + delay
             else:
                 target.pop("retry_at", None)
@@ -594,10 +611,11 @@ class Service(API):
                 state, latest, current = validate(fd)
                 if op == "test":
                     if answer["ok"]:
+                        commit_verification(row, "ok", None)
                         row["last_used_at"] = now()
                         row["health"] = dict(state="ok", detail="测试成功", checked_at=now())
-                    elif call.status[-1] in (401, 403):
-                        row["health"] = dict(state="error", detail=DENIED, checked_at=now())
+                    elif answer.get("cause") in FATAL:
+                        commit_verification(row, "dead", answer["cause"])
                 if self.online and group == "items":
                     measured = answer if op == "test" else getattr(call, "fixed_answer", None)
                     if measured is None and op == "test":
@@ -635,7 +653,7 @@ class Service(API):
                     transitions(before, row, state["settings"])
                 if probing:
                     # Put only what the probe learned onto the row as it is now.
-                    for field in ("usable", "health", "models", "models_status", "stability", "size_limit"):
+                    for field in ("usable", "health", "alive", "last_try", "models", "models_status", "stability", "size_limit"):
                         if field in row:
                             latest[field] = row[field]
                     row = latest
@@ -651,9 +669,16 @@ class Service(API):
         except RefreshExpired:
             expired = True
             guard.cancelled.set()
+            if self.online and op == "check" and what == ["verify"]:
+                with self.store.locked() as fd:
+                    state, latest, _ = validate(fd)
+                    commit_verification(latest, *(call.account or ("unconfirmed", "temporary")))
+                    self.save(fd, vid, state)
             if self.online and op == "check" and "quota" in what:
                 with self.store.locked() as fd:
                     state, latest, _ = validate(fd)
+                    if direct_site(site(latest)):
+                        commit_verification(latest, *(call.account or call.balance_verdict or ("unconfirmed", "temporary")))
                     prior = latest["quota_v5"]
                     q = blank_quota("unknown", "查询超时，旧余额不参与汇总。")
                     q.update(stale=True, checked_at=now(), display="余额已过期",
@@ -737,6 +762,30 @@ class OnlineService(Service):
     version = "7"
     online = True
 
+    def interval(self, state):
+        """How often a balance is read: the owner's own setting."""
+        return state["settings"]["refresh_minutes"] * 60
+
+    def due(self, row, moment, seconds):
+        last = row.get("watch_at", 0)
+        # A time still to come means the clock was set back since; do not wait for it to arrive again.
+        return last > moment or moment - last >= seconds
+
+    def verify_due(self, row, moment):
+        """Whether the key and its list are read again: every half hour, or sooner when the App asks."""
+        last = row.get("verify_at", 0)
+        return (last > moment or moment - last >= VERIFY_SECONDS
+                or last < self.asked and moment - last >= ASK_SECONDS)
+
+    @staticmethod
+    def held(until, moment):
+        """Whether a wait is still on. One further off than a day is a clock that moved, not a real wait."""
+        return moment < until <= moment + 86400
+
+    def verify_now(self):
+        self.asked = time.time()
+        self.wake.set()
+
     def refresh_due(self):
         if not self.batch.acquire(False):
             return
@@ -744,24 +793,46 @@ class OnlineService(Service):
             with self.store.locked() as fd:
                 vid, state = self.store.load(fd)
                 upgrade(state)
-                seconds = state["settings"]["refresh_minutes"] * 60
                 duplicates = duplicate_groups(state["items"])
                 moment = time.time()
                 self.busy_until = {k: t for k, t in self.busy_until.items() if t > moment}
-                jobs = [(k, r) for k, r in state["items"].items()
-                        if watching(r) and duplicates.get(k, k) == k and k not in self.busy_until
-                        and moment >= max(r.get("retry_at", 0), r.get("cooldown_until", 0))
-                        and moment - r.get("watch_at", 0) >= seconds]
-            for ident, expected in jobs:
+                jobs = []
+                # Two clocks: the list is not held back by a balance that has to wait, nor the other way round.
+                for what in ("verify", "quota"):
+                    for k, r in state["items"].items():
+                        try:
+                            if not watching(r) or duplicates.get(k, k) != k or k in self.busy_until:
+                                continue
+                            if self.held(r.get("cooldown_until", 0), moment):
+                                continue
+                            # A vendor's balance read reads its list too: when both are due, once is enough.
+                            balance_too = (direct_site(site(r)) and not self.held(r.get("retry_at", 0), moment)
+                                           and self.due(r, moment, self.interval(state)))
+                            if what == "verify" and self.verify_due(r, moment) and not balance_too:
+                                jobs.append((k, what))
+                            if what == "quota" and not self.held(r.get("retry_at", 0), moment) \
+                                    and self.due(r, moment, self.interval(state)):
+                                jobs.append((k, what))
+                        except Exception as exc:
+                            logging.warning("watcher scheduling failed: %s (%s)", what, type(exc).__name__)
+            for ident, what in jobs:
                 if self.stop.is_set():
                     break
                 try:
-                    self.remote(vid, "items", ident, "check", {"what": ["quota"]},
-                                time.monotonic() + 20, expected=expected)
+                    with self.store.locked() as fd:
+                        current, state = self.store.load(fd)
+                        upgrade(state)
+                        expected = state["items"].get(ident)
+                    if current != vid or expected is None:
+                        continue
+                    self.remote(vid, "items", ident, "check", {"what": [what]},
+                                time.monotonic() + 30, expected=expected)
                 except HttpError as error:
                     if error.status == 503:
                         self.busy_until[ident] = time.time() + 30
-                except (VaultError, RefreshExpired, OSError, ValueError, TypeError, OverflowError):
+                except Exception as exc:
+                    # Never log provider data, identifiers, or exception text.
+                    logging.warning("watcher item failed: %s (%s)", what, type(exc).__name__)
                     continue
         finally:
             self.batch.release()
@@ -771,9 +842,10 @@ class OnlineService(Service):
             while not self.stop.is_set():
                 try:
                     self.refresh_due()
-                except (VaultError, OSError, subprocess.SubprocessError):
-                    pass  # Locked keychain; try again after wake.
-                self.stop.wait(60)
+                except Exception as exc:
+                    logging.warning("watcher round failed (%s)", type(exc).__name__)
+                self.wake.wait(60)
+                self.wake.clear()
         threading.Thread(target=run, name="balance-watcher", daemon=True).start()
 
 

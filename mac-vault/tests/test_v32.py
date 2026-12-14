@@ -74,6 +74,7 @@ class Verification(unittest.TestCase):
             row["usable"] = before
         call = Call(row, lambda *_: (status, doc), RefreshGuard(None, 8))
         usability(row, call, lambda _: True)
+        self.standing = row.get("alive")
         return row.get("usable"), row["health"]["state"]
 
     def test_only_a_real_model_list_verifies_a_vendor_key(self):
@@ -85,14 +86,17 @@ class Verification(unittest.TestCase):
         refused, health = self.official(200, {"error": {"code": "invalid_api_key", "message": "bad key"}})
         self.assertEqual((refused["ok"], refused["cause"], health), (False, "key_invalid", "error"))
 
-    def test_a_newer_refusal_replaces_an_old_success(self):
+    def test_a_refused_list_read_is_kept_apart_from_what_answered(self):
         before = dict(ok=True, cause=None, models=[dict(name="deepseek-chat", at="2026-12-01T00:00:00+00:00")], history=[])
-        for status, body, cause in ((429, {"error": "slow down"}, "rate_limited"),
-                                    (403, {"error": {"code": "unsupported_country_region_territory"}}, "region"),
-                                    (429, {"error": {"message": "not available in your region"}}, "region")):
+        # V39: where the request came from is not about the key; nothing is recorded against it.
+        for status, body in ((403, {"error": {"code": "unsupported_country_region_territory"}}),
+                             (429, {"error": {"message": "not available in your region"}})):
             now, _ = self.official(status, body, dict(before))
-            self.assertEqual((now["ok"], now["cause"]), (False, cause))
-            self.assertEqual(now["history"][0]["name"], "deepseek-chat")
+            self.assertTrue(now["ok"])  # what a real request showed stays as it was
+            self.assertIsNone(self.standing)
+        queued, _ = self.official(429, {"error": "slow down"}, dict(before))
+        self.assertTrue(queued["ok"])
+        self.assertIsNone(self.standing)  # being queued on a list read settles nothing
         kept, _ = self.official(503, {}, dict(before))
         self.assertTrue(kept["ok"])  # an outage is not a refusal
 
@@ -124,7 +128,9 @@ class Verification(unittest.TestCase):
         row = edit({"items": {}}, dict(base_url="https://openrouter.ai/api/v1", label="demo", provider="openrouter",
                                        api_key=secrets.token_hex(16)))
         check(row, Call(row, wire, RefreshGuard(None, 8)), ["quota"], None, lambda _: True)
-        self.assertEqual((row["usable"]["ok"], row["usable"]["listed"]), (True, True))
+        self.assertTrue(row["alive"]["ok"])
+        self.assertIsNone(row["models_status"]["last_success_at"])
+        self.assertEqual(row["last_try"]["misses"], 0)
 
     def test_a_refresh_keeps_what_a_real_chat_showed(self):
         before = dict(ok=True, cause=None, models=[dict(name="deepseek-chat", at="t")], history=[])

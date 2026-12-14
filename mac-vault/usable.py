@@ -12,6 +12,8 @@ FINISHED = ("stop", "end_turn", "length", "max_tokens", "stop_sequence")
 
 # cause -> title, what it means, what the owner can do
 CAUSES = {
+    "paused": ("钥匙已暂停", "站点已暂停这把钥匙", "查看控制台"),
+    "paused_resume": ("钥匙已暂停", "站点已暂停这把钥匙，可到控制台恢复", "查看控制台"),
     "revoked": ("Key 已吊销", "站点说这把 Key 已被吊销。", "换 Key"),
     "group_revoked": ("Key 分组已停用", "站点收回了这把 Key 所在分组的使用权限。", "换 Key"),
     "key_invalid": ("Key 已失效", "站点不认这把 Key。", "换 Key"),
@@ -33,10 +35,10 @@ CAUSES = {
     "too_large": ("请求太大", "该线路对单次请求大小有限制。", "开新会话或换线路"),
 }
 # When a key answers nothing, the most telling failure names the reason.
-ORDER = ("revoked", "group_revoked", "key_invalid", "arrears", "quota_used", "upstream_broke", "rate_limited",
+ORDER = ("paused", "paused_resume", "revoked", "group_revoked", "key_invalid", "arrears", "quota_used", "upstream_broke", "rate_limited",
          "region", "not_open", "timeout", "network", "server", "denied", "filtered", "incomplete", "bad_request",
          "too_large", "empty", "no_model")
-FATAL = {"revoked", "group_revoked", "key_invalid"}
+FATAL = {"revoked", "paused", "paused_resume", "key_invalid"}
 PASSING = {"rate_limited", "timeout", "network", "server", "too_large"}
 
 # The site's own machine-readable code decides first. Keys are compared lower-cased.
@@ -76,7 +78,210 @@ def codes(*documents):
     return found
 
 
-def classify(status, words="", failure="", found=()):
+# ---------------------------------------------------------------- what one free read may conclude
+from pathlib import Path
+
+RULES = json.loads(Path(__file__).with_name("verdict_rules.json").read_text(encoding="utf8"))
+MATCHES = [(r, re.compile(r["match"])) for r in RULES["rules"]]
+
+
+SCOPES = [(r, re.compile(r["match"])) for r in RULES["scopes"]]
+for rule, _ in SCOPES:
+    CAUSES[rule["why"]] = ("访问受限", rule["title"], "检查授权范围")
+ORDER += tuple(rule["why"] for rule, _ in SCOPES)
+
+
+PUNCTUATION = re.compile(RULES["punctuation"])
+NEUTRAL = re.compile("(?:" + "|".join(RULES["neutralTails"]) + ")")
+OTHER_USE = re.compile(RULES["otherUse"])
+MODEL_OBJECT = re.compile(RULES["modelObject"])
+REFERENT = re.compile(RULES["referent"])
+METADATA = re.compile(RULES["metadata"])
+UNIVERSAL = re.compile(RULES["universal"])
+
+
+def whole_key(words, predicate):
+    """Account for every field, including the text before the subject."""
+    def clean(fragment):
+        return PUNCTUATION.sub(" ", METADATA.sub(" ", fragment)).strip()
+
+    seen = False
+    for word in words:
+        if OTHER_USE.search(word):
+            return False
+        match = predicate.search(word)
+        if match:
+            # Group 1: an unmarked identifier may be a model, not a masked credential.
+            if seen or match[1] or not REFERENT.fullmatch(clean(word[:match.start()])):
+                return False
+            seen = True
+        rest = clean(word[match.end():] if match else word)
+        if rest and not (not match and rest == "error") and not NEUTRAL.fullmatch(rest):
+            return False
+    return seen
+
+
+def scoped(words, found, fatal):
+    """A qualified refusal is not a verdict on the whole credential."""
+    def said(key):
+        return any(re.search(RULES[key], w) for w in words)
+
+    denied = fatal or said("deny")
+    for rule, pattern in SCOPES:
+        if not found.isdisjoint(rule["codes"]) or denied and any(pattern.search(w) for w in words):
+            if said("conflict") or any(not found.isdisjoint(r["codes"])
+                    for r, _ in MATCHES if r["kind"] in ("dead", "paused")):
+                return "unconfirmed", "unconfirmed"
+            return "limited", rule["why"]
+
+
+def evidence(document):
+    words, found, bad = [], set(), False
+
+    def visit(part, level=0):
+        nonlocal bad
+        if level > 12:
+            bad = True
+            words.append("<truncated>")
+            return
+        if isinstance(part, list):
+            for entry in part:
+                visit(entry, level + 1)
+            return
+        if isinstance(part, str):
+            words.append(part.lower())
+        if not isinstance(part, dict):
+            return
+        for key in RULES["fields"]:
+            if isinstance(part.get(key), str):
+                words.append(part[key].lower())
+        for key in RULES["codes"]:
+            value = part.get(key)
+            if type(value) in (str, int, float):
+                found.add(str(value).lower())
+        for key in ("code", "status", "status_code", "error_code", *RULES["success"]):
+            if key in part and part[key] is not None:
+                good = RULES["good"] if key not in RULES["success"] else ("true", "ok", "success", "200")
+                bad |= str(part[key]).lower() not in good
+        bad |= any(str(part.get(k)).lower() in ("true", "1", "yes") for k in RULES["negative"])
+        bad |= any(bool(part.get(k)) for k in ("error", "error_msg", "errors", "error_description"))
+        for key in ("data", "base_resp"):
+            if isinstance(part.get(key), dict):
+                visit(part[key], level + 1)
+        for key in RULES["fields"]:
+            if isinstance(part.get(key), (dict, list)):
+                visit(part[key], level + 1)
+        if "errors" in part:
+            visit(part["errors"], level + 1)
+    visit(document)
+    return words, found, bad
+
+
+def model_rows(doc):
+    for key in ("data", "models"):
+        rows = doc.get(key)
+        if isinstance(rows, list) and rows:
+            return rows
+    return []
+
+
+def model_id(row):
+    if isinstance(row, dict):
+        for key in ("id", "name"):
+            value = row.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+
+
+def read_verdict(status, document, failure="", account=False):
+    """Transport, structured object, scoped language, failure envelope, positive proof."""
+    if failure or not status:
+        return "unconfirmed", "unreachable" if failure in ("", "network", "timeout") else "unconfirmed"
+    if status in (502, 503, 504):
+        return "unconfirmed", "temporary"
+    if status >= 500 or status == 408:
+        return "unconfirmed", "site_error" if status != 408 else "temporary"
+    if status == 429:
+        return "unconfirmed", "queued_out"
+    doc = document if isinstance(document, dict) else {}
+    words, found, bad = evidence(doc)
+    for structured in (True, False):
+        for rule, pattern in MATCHES:
+            if (not found.isdisjoint(rule["codes"]) if structured else any(pattern.search(w) for w in words)):
+                why = rule["why"]
+                fatal = rule["kind"] in ("dead", "paused")
+                by_text = fatal and not structured
+                whole = by_text and whole_key(words, pattern)
+                if fatal or why in ("group", "model"):
+                    restriction = scoped(words, found, fatal)
+                    if restriction and not (whole and any(UNIVERSAL.search(w) for w in words)
+                                            and not found):
+                        return restriction
+                    if by_text and not whole:
+                        if any(MODEL_OBJECT.search(METADATA.sub(" ", w)) for w in words):
+                            return "limited", "model"
+                        return "unconfirmed", "unconfirmed"
+                if why == "paused" and any(re.search(RULES["resume"], w) for w in words) and not any(
+                        re.search(RULES["noResume"], w) for w in words):
+                    why = "paused_resume"
+                return rule["kind"], why
+    restriction = scoped(words, found, False)
+    if restriction:
+        return restriction
+    if bad or status != 200:
+        return "unconfirmed", "gateway" if not doc else "unconfirmed"
+    if account:
+        data = doc.get("data")
+        if isinstance(data, dict) and any(type(data.get(k)) in (int, float) and 0 <= data[k] < 10**18
+                                         for k in RULES["account"]):
+            return "ok", None
+    elif any(model_id(r) for r in model_rows(doc)):
+        return "ok", None
+    elif not model_rows(doc) and any(doc.get(k) == [] for k in ("data", "models")):
+        return "empty", "no_list"
+    return "unconfirmed", "unconfirmed"
+
+
+def classify(status, words="", failure="", found=(), document=None):
+    """Name one failed real request. A busy or broken site is never called out of money."""
+    if not failure and status not in (408, 429) and 0 < status < 500:
+        # Inspect actual fields rather than the duplicated diagnostic rendering.
+        doc = document if document is not None else {"message": words, "errors": [{"code": c} for c in found]}
+        if document and document.get("stream_error"):
+            stream = document["stream_error"]
+            if isinstance(stream, str):
+                try:
+                    stream = json.loads(stream)
+                except (ValueError, RecursionError):
+                    pass
+            doc = {"errors": [document, stream]}
+        kind, why = read_verdict(status, doc)
+        if kind == "paused":
+            return why
+        if kind == "dead":
+            return "revoked" if "revoked" in words or "api_key_revoked" in found else why
+        if kind == "limited":
+            if why.startswith("scope_"):
+                return why
+            if why == "group":
+                return "group_revoked"
+            if why.startswith("quota_"):
+                return "quota_used"
+            if why == "source":
+                return "region"
+            if why == "model" and "unsupported parameter" in words.lower():
+                return "bad_request"
+            if why == "model" and not {"modelnotopen", "accessdenied.unpurchased"}.intersection(found):
+                return "no_model"
+    cause = _classify(status, words, failure, found)
+    if cause in FATAL:
+        return "server" if status >= 500 else "rate_limited" if status == 429 else "denied"
+    if cause in ("arrears", "quota_used") and (status == 429 or status >= 500):
+        return "rate_limited" if status == 429 else "server"
+    return cause
+
+
+def _classify(status, words="", failure="", found=()):
     """Name one failed call: transport, then the site's code, then its words, then the status."""
     words = words.lower()
 
@@ -85,6 +290,7 @@ def classify(status, words="", failure="", found=()):
 
     if failure in ("timeout", "network"):
         return failure
+
     # A size refusal is about this one request, not about the key or the line holding up.
     if status == 413 or has("request entity too large", "payload too large", "request body too large",
                             "request_too_large"):
@@ -98,7 +304,7 @@ def classify(status, words="", failure="", found=()):
             return cause
     if has("not available in your region", "unsupported_country"):
         return "region"
-    if status in (401, 403) and has("revoked"):
+    if status in (401, 403) and has("key has been revoked", "key revoked", "token revoked"):
         return "revoked"
     if status in (401, 403) and has("分组不再"):
         return "group_revoked"
@@ -118,12 +324,11 @@ def classify(status, words="", failure="", found=()):
     if has("model does not exist", "does not exist or you do not have access", "model is not supported",
            "model not found", "no available channel", "无可用渠道", "no longer available") or             has("the model") and has("does not exist", "not found"):
         return "no_model"
-    if status == 401 or status == 403 and has("invalid api key", "incorrect api key", "invalid token",
-                                             "unauthorized", "authentication"):
+    if status in (401, 403) and read_verdict(status, {"message": words})[0] == "dead":
         return "key_invalid"
     if "billing_error" in found or status == 402:
         return "quota_used"
-    if status == 403:
+    if status in (401, 403):
         return "denied"
     if status == 404:
         return "no_model"
@@ -174,8 +379,17 @@ def direct_site(host):
     return any(host == d or host.endswith("." + d) for d in DIRECT_SITES)
 
 
-# What a refused list read says about using the key; outages and timeouts say nothing.
-REFUSALS = ("arrears", "quota_used", "region", "rate_limited", "denied")
+# What a refused list read says about using the key. Outages, timeouts, queueing and gateway pages say nothing.
+REFUSALS = ("arrears", "quota_used", "region")
+
+
+def chatted(record):
+    """Whether this record holds results of real requests; a free read never writes over those."""
+    return bool(record and (record.get("sent") or record.get("models")
+                            or any(f.get("name") != "models" for f in record.get("failed", []))))
+
+
+PUBLIC_LISTS = ("openrouter.ai",)  # their model list answers anyone: it confirms no key
 
 
 def checked_key(row, status, cause, public_list=False, listed=True):
@@ -188,6 +402,8 @@ def checked_key(row, status, cause, public_list=False, listed=True):
     history = (old.get("models", []) + old.get("history", []))[:12]
     if status == 200 and public_list:
         return old or None  # this list reads without a key, so it says nothing about ours
+    if chatted(old) and (cause in FATAL or cause in REFUSALS):
+        return old  # kept apart: the refusal is recorded as the key's standing, not over what requests showed
     if status == 200 and listed:
         if old.get("cause") in ("arrears", "quota_used"):
             return old
@@ -200,6 +416,37 @@ def checked_key(row, status, cause, public_list=False, listed=True):
         row["usable"] = record([], [("models", cause)], history)
         row["usable"].update(failed=[], sent=0)
     return row.get("usable")
+
+
+def tried(row, result):
+    """What the last free read came to, conclusive or not, so the App can say so."""
+    old = row.get("last_try") or {}
+    standing = row.get("alive") or {}
+    proof = standing.get("at") if standing.get("ok") else old.get("proof")
+    prior = old.get("misses", int(old.get("result") not in (None, "ok")))
+    row["last_try"] = dict(at=stamp(), result=result, misses=0 if result == "ok" else prior + 1,
+                           proof=proof, grace=result in ("temporary", "unreachable") and not prior
+                           and bool(standing.get("ok")) and old.get("result") in (None, "ok"))
+
+
+def alive(row, ok, cause=None):
+    """When a free read last settled whether the site still takes this key. Outages settle nothing."""
+    previous = row.get("alive") or {}
+    if not ok and previous.get("ok"):
+        row.setdefault("last_try", {})["proof"] = previous.get("at")
+    row["alive"] = dict(at=stamp(), ok=ok, cause=cause)
+
+
+def listed_key(row, status, cause, listed):
+    """A relay after one free model-list read.
+
+    It settles only whether the key is accepted. What real requests said is left alone: a list that comes
+    back clears the refusal and nothing else, so failures stay failed and history stays history.
+    """
+    old = row.get("usable") or {}
+    if status == 200 and listed:
+        if old and not old.get("ok") and not chatted(old) and old.get("cause") in FATAL:
+            row.pop("usable", None)  # an earlier version filed the refusal here
 
 
 def family(name):
@@ -376,7 +623,7 @@ AGGREGATORS = ("openrouter.ai",)
 # Its model list is too large to read, and these are the vendors that are region-gated behind it.
 REGION_SAMPLES = ("anthropic/claude-haiku-4.5", "openai/gpt-4o-mini")
 HARD = {"revoked", "group_revoked", "key_invalid", "arrears", "quota_used", "upstream_broke", "region", "not_open",
-        "no_model", "bad_request", "filtered", "denied", "too_large"}
+        "no_model", "bad_request", "filtered", "denied", "too_large"} | {r["why"] for r, _ in SCOPES}
 GRADES = {"stable": ("稳定", 0), "mostly": ("偶尔断", 1), "blocked": ("受限", 2), "unknown": ("次数不够", 2),
           "limited": ("限流频繁", 3), "flaky": ("时通时不通", 3), "down": ("连不上", 4)}
 

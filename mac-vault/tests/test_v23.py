@@ -78,17 +78,18 @@ class Causes(unittest.TestCase):
 
     def test_structured_codes_first(self):
         table = [
-            (429, {"error": {"type": "insufficient_quota", "message": "You exceeded your current quota"}}, "arrears"),
-            (429, {"error": {"code": "insufficient_quota", "message": "rate limit"}}, "arrears"),
+            # V39: a busy answer is never read as out of money, whatever words or code came with it.
+            (429, {"error": {"type": "insufficient_quota", "message": "You exceeded your current quota"}}, "rate_limited"),
+            (429, {"error": {"code": "insufficient_quota", "message": "rate limit"}}, "rate_limited"),
             (503, {"error": {"message": "upstream authentication failed: invalid api key"}}, "server"),
             (502, {"error": {"code": "invalid_api_key", "message": "bad upstream"}}, "server"),
             (503, {"error": {"code": "model_not_found", "message": "no channel"}}, "no_model"),
             (400, {"error": {"type": "invalid_request_error", "message": "Unsupported parameter: max_tokens is not supported with this model"}}, "bad_request"),
             (400, {"error": {"code": "unsupported_parameter", "message": "x not supported"}}, "bad_request"),
             (400, {"error": {"type": "invalid_request_error", "message": "Your credit balance is too low"}}, "arrears"),
-            (429, {"code": "1113", "message": "x"}, "arrears"),
+            (429, {"code": "1113", "message": "x"}, "rate_limited"),
             (400, {"error": {"message": "authentication flag is not allowed"}}, "bad_request"),
-            (401, {"error": {"message": "nope"}}, "key_invalid"),
+            (401, {"error": {"message": "nope"}}, "denied"),
             (404, {"error": {"code": "ModelNotOpen", "message": "x"}}, "not_open"),
             (402, {"error": {"type": "billing_error", "message": "plan tokens used up"}}, "quota_used")]
         for status, body, cause in table:

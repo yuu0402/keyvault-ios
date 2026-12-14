@@ -15,6 +15,9 @@ def sentences():
         if path.name == "Logic.swift":  # the translation table itself has to name what it replaces
             start = source.index("private static let words")
             source = source[:start] + source[source.index("\n    ]", start):]
+            # The words matched against what sites answer are never shown.
+            start = source.index("enum ReadVerdict")
+            source = source[:start] + source[source.index("\n    static func said", start):]
         for line in source.splitlines():
             line = line.split("//")[0] if not line.strip().startswith('"') else line
             for text in re.findall(r'"((?:[^"\\]|\\.)*)"', line):

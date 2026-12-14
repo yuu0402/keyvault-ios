@@ -397,6 +397,8 @@ def reserve_fingerprint(row, model):
 def item_view(row, cc, privacy, duplicates=None):
     view = public(row, privacy)
     require(view is not None, 409)
+    if view.get("masked_key"):
+        view["masked_key"] = "••••…" + view["masked_key"][-4:]
     view.update({k: row[k] for k in ("tags", "note", "created_at", "updated_at", "last_used_at",
                                      "expires_at", "health", "provider")})
     duplicate = (duplicates or {}).get(row["id"])
@@ -409,6 +411,7 @@ def item_view(row, cc, privacy, duplicates=None):
                 authorization=None if relay(row) else row.get("authorization"),
                 auto_models=[],
                 quota=metrics(row), testable=testable(row), auto_model="", usable=row.get("usable"), routes=routes(row),
+                alive=row.get("alive"), last_try=row.get("last_try"),
                 stability=row.get("stability"), stability_plan=plan(row), size_limit=row.get("size_limit"),
                 runs=row.get("runs", []), probe=row["probe_v5"], watch=watching(row),
                 fingerprint_today=row.get("fp_today") if (row.get("fp_today") or {}).get("day") ==
@@ -447,7 +450,7 @@ def edit(state, body, old=None):
     if replaced or "balance_token" in body:
         archive_series(row)
         for name in ("balance_token", "balance_user", "balance_mode", "balance_unit", "balance_scale", "watch_at", "balance_events",
-                     "quota_v5", "quota_method", "history_unit", "balance_route", "unit_verified", "cooldown_until", "retry_at", "manual_after", "panel", "wallet", "usable", "stability", "size_limit"):
+                     "quota_v5", "quota_method", "history_unit", "balance_route", "unit_verified", "cooldown_until", "retry_at", "manual_after", "panel", "wallet", "usable", "alive", "last_try", "verify_at", "stability", "size_limit"):
             row.pop(name, None)
         row["quota"] = quota()
     if "watch" in body:
@@ -489,7 +492,7 @@ def edit(state, body, old=None):
     if replaced:
         row.update(egress=None, models=[], models_status=model_status(), quota=quota())
         for key in ("runs", "auto_model", "probe_v5", "probe", "quota_v5", "quota_method", "health", "auth_style", "usable",
-                    "stability", "size_limit"):
+                    "stability", "size_limit", "alive", "last_try", "verify_at"):
             row.pop(key, None)
     row["updated_at"] = now()
     state["items"][row["id"]] = row

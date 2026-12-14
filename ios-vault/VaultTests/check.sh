@@ -39,12 +39,17 @@ try:
 finally:
     case.doCleanups()
 ' | "$out/checks"
-swiftc $core "$v/Board.swift" -o "$out/board"
+swiftc $core "$v/Board.swift" "$v/Fixtures.swift" -o "$out/board"
 "$out/board"
 swiftc $core "$v/Review.swift" -o "$out/review"
-swiftc $core "$v/Wall.swift" -o "$out/wall"
+swiftc $core "$v/Wall.swift" "$v/Fixtures.swift" -o "$out/wall"
 swiftc $core "$v/LocalChecks.swift" -o "$out/local"
 "$out/local"
 "$out/wall"
 "$out/review"
-echo "All five Swift logic checks passed."
+/usr/bin/python3 -B mac-vault/tests/sync_verdicts.py --check
+swiftc $core "$v/VerdictChecks.swift" -o "$out/verdicts"
+PYTHONPATH=mac-vault:mac-vault/tests /usr/bin/python3 -B mac-vault/tests/wire_verdicts.py | "$out/verdicts" mac-vault/tests/verdicts.json
+swiftc $core "$v/Count.swift" -o "$out/count"
+[[ "$(printf '[]' | "$out/count")" == '[]' ]]
+echo "All Swift logic checks passed."

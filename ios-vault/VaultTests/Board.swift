@@ -3,7 +3,7 @@ import Foundation
 @main struct Board {
     static func key(_ id: String, _ host: String, _ json: String) throws -> KeyItem {
         let text = #"{"id":"\#(id)","kind":"api_key","label":"\#(host)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(id)"\#(json)}"#
-        return try JSONDecoder().decode(KeyItem.self, from: Data(text.utf8))
+        return try JSONDecoder().decode(KeyItem.self, from: freshened(text))
     }
     static func main() throws {
         let slow = try key("slow", "a.example", #","usable":{"ok":true,"title":"能用","models":[{"name":"claude-haiku","first_ms":900},{"name":"glm-5","first_ms":1500}]},"quota":{"state":"available","unit":"CNY","remaining":1649.04}"#)

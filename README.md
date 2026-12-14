@@ -1,6 +1,10 @@
 # 钥匙库
 
-本地优先的 iOS 个人凭据与 AI Key 管理 App，可选自建 Mac 后端。项目仍在开发中。v36 已修复本轮复审发现的问题。这是源码快照，不含签名、配对资料或可安装包。
+本地优先的 iOS 个人凭据与 AI Key 管理 App，可选自建 Mac 后端。项目仍在开发中。当前版本为 v43。这是源码快照，不含签名、配对资料或可安装包。
+
+## v37–v43 的变化
+
+状态会定时免费重验。上次检查结果过期后，不再显示为绿色；只有旧模型可用或属于免费账号时标黄。判定时会区分账号暂停和只拒绝特定请求的情况。
 
 ## 构建与测试
 
@@ -14,6 +18,8 @@ mac-vault/vault-crypto self-test
 /usr/bin/python3 -B mac-vault/tests/run_all.py
 zsh ios-vault/VaultTests/check.sh
 ~~~
+
+Swift 检查会读取 mac-vault/tests/verdicts.json，并核对手机和 Mac 的判定是否一致。修改 mac-vault/verdict_rules.json 后，运行 `python3 mac-vault/tests/sync_verdicts.py` 更新手机端规则，再重新测试。
 
 ## 目录
 

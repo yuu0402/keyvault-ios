@@ -2,12 +2,13 @@
 from relay_bridge import identify
 TRIAL_SECONDS = 9  # the longest one stability request may stay quiet
 
-from usable import (CAP, FATAL, FINISHED, PING, REQUEST_SECONDS, checked_key, classify, codes, direct_site,
-                    forget_unlisted, keep_trial, plan as stability_plan, preferred, probe as probe_models, sentence,
+from usable import (CAP, CAUSES, FATAL, FINISHED, PING, PUBLIC_LISTS, REQUEST_SECONDS, alive, checked_key, classify, codes, direct_site,
+                    forget_unlisted, keep_trial, listed_key, tried, model_rows, model_id, read_verdict, plan as stability_plan, preferred, probe as probe_models, sentence,
                     stability_host, trial)
 from urllib.parse import quote, unquote
 from hashlib import sha256
 import http.client
+import logging
 import json
 import math
 import re
@@ -263,6 +264,8 @@ class Call:
         self.status = []
         self.errors = []
         self.bodies = []
+        self.account = None
+        self.balance_verdict = None
         self.failure = ""
         self.reply = {}
         self.guard.sent = set()
@@ -279,8 +282,16 @@ class Call:
             status, doc = self.send(self.row, path, payload, self.guard)
         except (OSError, ValueError, http.client.HTTPException, VaultError, RecursionError, subprocess.SubprocessError) as error:
             status, doc = 0, {}
-            self.failure = "timeout" if isinstance(error, (socket.timeout, TimeoutError)) else "network"
+            self.failure = ("timeout" if isinstance(error, (socket.timeout, TimeoutError))
+                            else "network" if isinstance(error, OSError) else "invalid")
         self.status.append(status)
+        if payload is None and path == PATHS["router"] and site(self.row) in PUBLIC_LISTS:
+            self.account = read_verdict(status, doc, self.failure, account=True)
+        elif payload is None and self.guard.phase == "quota" and not self.row.get("balance_token"):
+            decision = read_verdict(status, doc, self.failure)
+            if decision[0] in ("dead", "paused", "limited", "arrears") and path != PATHS["status"]:
+                if not self.balance_verdict or decision[0] in ("dead", "paused"):
+                    self.balance_verdict = decision
         if payload is not None:
             # Keep the site's words for this one call, to say why it failed.
             self.reply = doc if isinstance(doc, dict) else {}
@@ -895,18 +906,17 @@ def verdict(cause, title, detail):
 
 def diagnose(row, call, statuses):
     """No balance anywhere. One free model-list read says whether the key itself works."""
-    call(call.prefix + "/models")
+    start, bodies, call.failure = len(call.status), len(call.bodies), ""
+    doc = call(call.prefix + "/models")
     listing = call.status[-1]
-    words = " ".join(call.errors)
     refused = any(s in (401, 402, 403) for s in statuses)
+    decision, why = judged(call, start, bodies, [doc])
+    if decision in ("dead", "paused", "arrears"):
+        return verdict(why, *CAUSES[why][:2])
+    if decision == "limited":
+        return verdict("group_revoked" if why == "group" else why, "访问受限", "请检查项目、模型或来源权限及可用额度。")
     if listing in (401, 402, 403):
-        if "revoked" in words:
-            return verdict("key_invalid", "Key 已吊销", "站点说这把 Key 已被吊销，需要换一把新的。")
-        if "group_not_allowed" in words or "分组" in words:
-            return verdict("group_revoked", "Key 分组已停用", "站点收回了这把 Key 所在分组的使用权限，到站点后台换分组或换 Key。")
-        if "insufficient_balance" in words or "insufficient account balance" in words or listing == 402:
-            return verdict("arrears", "账户欠费", "站点以余额不足拒绝了请求，但没有给出具体数字。")
-        return verdict("key_invalid", "Key 已失效", "站点不认这把 Key：可能已删除、停用、过期或额度用完。")
+        return verdict("denied", "这次没验证通过", "站点没有明确说明钥匙失效。")
     if listing == 200:
         if refused:
             return verdict("needs_login", "需管理员令牌", "Key 能用，但本站的余额接口要登录态或管理员令牌才给看。")
@@ -979,6 +989,8 @@ def query(row, call):
         if call.limited or call.problem:
             break
         doc = call(PATHS[method])
+        if method == "router" and getattr(call, "account", None) and call.account[0] != "ok":
+            return blank_quota("unknown", "账户未确认，未记录余额。")
         if method == "dashboard" and not doc:
             if call.status[-1] in (0, 401, 403, 408, 429) or call.status[-1] >= 500:
                 continue
@@ -1004,7 +1016,10 @@ def query(row, call):
         return blank_quota("unknown", NETWORK)
     if official:
         if refused:
-            return verdict("key_invalid", "Key 已失效", "官方接口不认这把 Key。")
+            answer = getattr(call, "account", None) or getattr(call, "balance_verdict", None)
+            if answer and answer[0] in ("dead", "paused"):
+                return verdict(answer[1], *CAUSES[answer[1]][:2])
+            return verdict("denied", "这次没验证通过", "余额查询被拒。")
         return blank_quota("unsupported", "这个站点没提供能识别的额度信息，请到站点后台查看。")
     if getattr(call, "scheduled", False):
         row["balance_route"] = row.get("balance_route", 0) + 1
@@ -1107,7 +1122,7 @@ def complete(call, model, prompt, limit, safe):
         words = " ".join(call.errors[seen:]) + " " + " ".join(
             str(reply.get(k, "")) for k in ("stream_error", "error", "base_resp", "message", "code"))
         found = codes(reply, reply.get("stream_error"))
-        cause = classify(status, words, call.failure, found)
+        cause = classify(status, words, call.failure, found, document=reply)
         if cause == "too_large":
             # Remember it from whatever ordinary request met it; sizes are never probed on purpose.
             call.row["size_limit"] = dict(at=now(), model=model)
@@ -1275,44 +1290,109 @@ def conversational(name):
     return not re.search(r"audio|embedding|image|tts|whisper|moderation|realtime|video|transcri|rerank|research|dall-e|sora|imagen|veo-|music|speech", name, re.I)
 
 
+def catalogue(doc):
+    """Normalize both supported list shapes, without accepting a failed envelope."""
+    if read_verdict(200, doc)[0] not in ("ok", "empty"):
+        return {}
+    return dict(doc, data=[{"id": model_id(r)} for r in model_rows(doc)])
+
+
 def read_models(row, call, safe, pages=6):
-    """The free model-list read. A complete list also retires names the site no longer offers."""
     call.guard.phase = "models"
     replies = []
 
     def page(_, cursor):
         replies.append(call(call.prefix + "/models" + ("?after_id=" + quote(cursor, safe="") if cursor else "")))
-        return replies[-1]
+        return catalogue(replies[-1])
     result, models = model_result(page, protocol(row), safe, pages=pages)
-    if models:  # a retest judges against what the site offers today
-        # Only a complete list can show that a name is gone.
+    if models:
         row["models"] = models if result == "available" else sorted(set(row["models"]) | set(models), key=str.casefold)[:512]
         row["models_status"] = model_status(result, now(), now())
         if result == "available":
             forget_unlisted(row)
+    else:
+        row["models_status"] = dict(row["models_status"], last_attempt_at=now())
     return result in ("available", "partial") and bool(models), replies
 
 
-def verify_official(row, call, safe, key_accepted=False, pages=6):
-    """A vendor key is judged by that one free read; no model is ever asked. It works when a real list came back.
+def judged(call, first_status, first_body, replies=()):
+    status = call.status[-1] if len(call.status) > first_status else 0
+    body = (replies[-1] if replies else {}) if status == 200 else (
+        call.bodies[-1] if len(call.bodies) > first_body else {})
+    return read_verdict(status, body, call.failure)
 
-    OpenRouter's list reads without a key, so there the key must also have just been accepted elsewhere.
-    """
-    seen_errors, seen_bodies, call.failure = len(call.errors), len(call.bodies), ""
+
+def settle(row, verdict, why):
+    """One commit per verification round. Preserve prior proof and sticky refusals."""
+    if verdict == "ok":
+        alive(row, True)
+        tried(row, "ok")
+        if row["health"]["state"] == "error":
+            row["health"] = dict(state="ok", detail="Key 可用", checked_at=now())
+    elif verdict in ("dead", "paused", "arrears"):
+        if verdict == "arrears" and (row.get("alive") or {}).get("cause") in FATAL:
+            tried(row, why)
+            return
+        alive(row, False, why)
+        tried(row, "refused")
+        if verdict != "arrears":
+            row["health"] = dict(state="error", detail=CAUSES[why][0], checked_at=row["alive"]["at"])
+    else:
+        tried(row, why)
+
+
+def verify_official(row, call, safe, pages=6):
+    public = site(row) in PUBLIC_LISTS
+    if public:
+        if call.account is None:
+            call.failure = ""
+            call(PATHS["router"])
+        # The account result is final before touching the public catalogue.
+        settle(row, *call.account)
+        if call.account[0] == "ok":
+            listed_key(row, 200, None, True)
+        if call.limited:
+            return
+    elif call.limited:
+        settle(row, "unconfirmed", "queued_out")
+        return
+    start, bodies, call.failure = len(call.status), len(call.bodies), ""
+    if public:
+        # An unparseable public catalogue must not discard or downgrade the private account reply.
+        try:
+            read_models(row, call, safe, pages)
+        except (LookupError, TypeError, ValueError, OverflowError) as exc:
+            row["models_status"] = dict(row["models_status"], last_attempt_at=now())
+            logging.warning("public catalogue failed (%s)", type(exc).__name__)
+        return
     listed, replies = read_models(row, call, safe, pages)
-    status = call.status[-1] if call.status else 0
-    public = site(row) == "openrouter.ai" and not key_accepted
-    if site(row) == "openrouter.ai" and key_accepted and status == 200:
-        listed = True  # its list is too large to keep here, but the key was just accepted and the list answered
-    # A 200 can still carry an error body; read it before trusting the status.
-    answered = replies[0] if status == 200 and not listed and replies else {}
-    words = " ".join(call.errors[seen_errors:]) + " " + str(answered.get("error", "")) + " " + str(answered.get("message", ""))
-    cause = classify(status, words, call.failure, codes(*call.bodies[seen_bodies:], answered))
-    record = checked_key(row, status, cause, public, listed)
-    if record and record["cause"] in FATAL:
-        row["health"] = dict(state="error", detail=record["title"], checked_at=record["at"])
-    elif status == 200 and listed and not public and row["health"]["state"] == "error":
-        row["health"] = dict(state="ok", detail="Key 可用", checked_at=now())
+    decision = judged(call, start, bodies, replies)
+    if decision[0] == "ok" and not listed:
+        decision = "unconfirmed", "unconfirmed"
+    if call.balance_verdict and decision[0] not in ("dead", "paused"):
+        decision = call.balance_verdict
+    settle(row, *decision)
+    if decision[0] == "ok":
+        checked_key(row, 200, None, False, True)
+    elif decision[0] in ("dead", "paused", "arrears"):
+        checked_key(row, 0, decision[1], False, False)
+
+
+def verify_relay(row, call, safe):
+    start, bodies, call.failure = len(call.status), len(call.bodies), ""
+    listed, replies = read_models(row, call, safe, pages=1)
+    verdict, why = judged(call, start, bodies, replies)
+    if verdict == "ok" and not listed:
+        verdict, why = "unconfirmed", "unconfirmed"
+    settle(row, verdict, why)
+    listed_key(row, 200 if verdict == "ok" else 0, why, verdict == "ok")
+
+
+def verify_key(row, call, safe):
+    if direct_site(site(row)):
+        verify_official(row, call, safe, pages=1)
+    else:
+        verify_relay(row, call, safe)
 
 
 def usability(row, call, safe):
@@ -1337,8 +1417,10 @@ def usability(row, call, safe):
     record = probe_models(row, ask, guard.clock, guard.deadline)
     if record:
         if record["ok"]:
+            settle(row, "ok", None)
             row["health"] = dict(state="ok", detail="实测能对话", checked_at=record["at"])
         elif record["cause"] in FATAL:
+            settle(row, "dead", record["cause"])
             row["health"] = dict(state="error", detail=record["title"], checked_at=record["at"])
         else:
             row["health"] = dict(state="unknown", detail=record["title"], checked_at=record["at"])
@@ -1374,12 +1456,25 @@ def stability(row, call, model, safe):
 def check(row, call, what, model, safe):
     at = now()
     llm = bool(row["base_url"])
+    if what == ["verify"]:  # the half-hourly free read: is the key accepted, and what does the site offer
+        if llm and testable(row):
+            verify_key(row, call, safe)
+        return
+    if what == ["models"] and llm and testable(row):
+        if direct_site(site(row)):
+            if site(row) in PUBLIC_LISTS:
+                read_models(row, call, safe)
+            else:
+                verify_official(row, call, safe)
+        else:
+            verify_relay(row, call, safe)
+        return
     model_ok = False
     if "models" in what:
         call.guard.phase = "models"
         def page(_, cursor):
             suffix = "?after_id=" + quote(cursor, safe="") if cursor else ""
-            return call(call.prefix + "/models" + suffix)
+            return catalogue(call(call.prefix + "/models" + suffix))
         result, models = ("unsupported", []) if not llm else model_result(
             page, protocol(row), safe, pages=6 if getattr(call, "timeline", False) else 1)
         model_ok = result in ("available", "partial") and bool(models)
@@ -1396,9 +1491,8 @@ def check(row, call, what, model, safe):
         row["models_status"] = model_status(result, prev, at)
     if "quota" in what:
         call.guard.phase = "quota"
-        first = len(call.status)
+        first, first_body = len(call.status), len(call.bodies)
         q = query(row, call)
-        key_accepted = len(call.status) > first and call.status[first] == 200
         if call.limited:
             q = unavailable("查询限流", "上游限流，冷却后可重试。", "unknown")
             row["cooldown_until"] = int(time.time()) + getattr(call.guard, "retry_seconds", 60)
@@ -1437,24 +1531,21 @@ def check(row, call, what, model, safe):
         q["history"] = history[-340:]
         if history and not q["unit"] and row.get("history_unit"):
             q["unit"] = row["history_unit"][0]
-        # Only a known key endpoint is evidence about the key, not a management token.
-        if not row.get("balance_token") and getattr(call, "timeline", False) and q.get("cause") in (
-                "key_invalid", "group_revoked"):
-            row["health"] = dict(state="error", detail="余额接口拒绝了这把钥匙", checked_at=at)
-        if not row.get("balance_token") and what == ["quota"] and call.status and getattr(call, "timeline", False):
-            if q["state"] == "available" and row["health"].get("detail") == "余额接口拒绝了这把钥匙":
-                row["health"] = dict(state="ok", detail="余额接口已恢复", checked_at=at)
-            elif (call.status == [401] and platform_for(site(row)) not in ("glm", "minimax", "moonshot") and (platform_for(site(row)) or
-                  row.get("quota_method") and row["quota_v5"]["state"] == "available")):
-                row["health"] = dict(state="error", detail="余额接口拒绝了这把钥匙", checked_at=at)
+        if not direct_site(site(row)) and not row.get("balance_token") and getattr(call, "timeline", False):
+            if q.get("cause") in FATAL and call.balance_verdict and call.balance_verdict[0] in ("dead", "paused"):
+                settle(row, *call.balance_verdict)
+            elif q["state"] == "available" and not getattr(call, "scheduled", False) and (
+                    row.get("alive") or {}).get("cause") == "key_invalid":
+                settle(row, "ok", None)
         row["quota_v5"] = q
         row["quota"] = dict(state=q["state"], display=q["display"])
         if q["state"] == "available":
             row["quota"]["last_success"] = dict(at=at, display=q["display"])
     # A vendor key shows two states only, so every refresh of one also verifies it with the free list read.
-    if "quota" in what and llm and testable(row) and direct_site(site(row)) and not call.limited:
-        verify_official(row, call, safe, key_accepted, pages=1 if getattr(call, "scheduled", False) else 6)
+    if "quota" in what and llm and testable(row) and direct_site(site(row)):
+        verify_official(row, call, safe, pages=1 if getattr(call, "scheduled", False) else 6)
         call.guard.phase = "quota"
+
     if what in (["usable"], ["stability"]):
         if not testable(row) or getattr(call, "scheduled", False):
             raise ValueError
@@ -1484,9 +1575,10 @@ def check(row, call, what, model, safe):
         row["probe_v5"] = p
     if not row["base_url"]:
         state, msg = "missing_url", "还没填地址"
-    elif "models" in what and call.status and call.status[0] in (401, 403) and 200 not in call.status:
+    elif "models" in what and site(row) not in PUBLIC_LISTS and call.status and call.bodies and (
+            read_verdict(call.status[0], call.bodies[0])[0] in ("dead", "paused")):
         state, msg = "error", DENIED
-    elif model_ok or ("probe" in what and row["probe_v5"]["verdict"] != "insufficient"):
+    elif (model_ok and site(row) not in PUBLIC_LISTS) or ("probe" in what and row["probe_v5"]["verdict"] != "insufficient"):
         state, msg = "ok", "模型列表或实测回答正常返回"
     elif not set(what) & {"models", "probe"}:
         return

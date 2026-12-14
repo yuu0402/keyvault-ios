@@ -81,6 +81,8 @@ enum Haptics {
     @ObservationIgnored private var toastTimer: Task<Void, Never>?
     @ObservationIgnored private var toastAt = Date.distantPast
     @ObservationIgnored private var updateAsk = 0
+    @ObservationIgnored private var lastSynced: Date?
+    private(set) var rechecking = false
     @ObservationIgnored private var started = false
     @ObservationIgnored private var generation = UUID()
     /// Simulator screenshots only: `--screen <name>`.
@@ -232,12 +234,44 @@ enum Haptics {
     var phoneOnly: Bool { !isDemo && backend == nil }
     var ownItems: [KeyItem] { overview.items.filter(\.isPhoneOwn) }
 
-    /// The fixed line shown while the backend does not answer.
+    /// The one line shown while the backend does not answer.
     var offlineNote: String? {
         guard connection == .offline else { return nil }
         let theirs = overview.items.count - ownItems.count
-        return theirs > 0 ? "后端离线，后端的 \(theirs) 条是上次读到的"
-            : "后端离线，仅显示本机 \(ownItems.count) 条"
+        if theirs > 0, let at = Standard.frozen {
+            return "连不上 Mac，显示的是\(Ago.text(at))的状态。后端 \(theirs) 条只能看，本机 \(ownItems.count) 条可复制。"
+        }
+        return "连不上 Mac，仅显示本机 \(ownItems.count) 条"
+    }
+
+    /// "上次同步于 14:05", on a page whose facts are from then.
+    var syncedText: String? {
+        guard connection == .offline, let at = lastSynced else { return nil }
+        return "上次同步于 " + at.formatted(date: Calendar.current.isDateInToday(at) ? .omitted : .abbreviated, time: .shortened)
+    }
+
+    static let needsMac = "连上 Mac 才能复制"
+
+    /// A backend item cannot be fetched for copying while the backend is out of reach.
+    func readOnly(_ item: KeyItem) -> Bool { connection == .offline && !item.isPhoneOwn }
+
+    /// Out of reach, the backend's items keep the standing they had when last read; no 2-hour greying.
+    private func holdStanding() {
+        Standard.clock = Date()
+        Standard.sortedAt = Standard.clock  // the only moment rows are put in order
+        Standard.frozen = connection == .offline ? lastSynced : nil
+    }
+
+    /// Moves the one instant every screen reads, so a light that runs out changes without any request.
+    private func keepTime() {
+        Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                guard let self else { return }
+                Standard.clock = Date()
+                self.overview = self.overview
+            }
+        }
     }
 
     func clearToast(olderThan seconds: TimeInterval) {
@@ -259,7 +293,8 @@ enum Haptics {
         guard !started else { return }
         started = true
         applyLaunchScreen()
-        Task { await reload() }
+        keepTime()
+        Task { await reload(); askForFreshCheck() }
     }
 
     func foreground() {
@@ -268,13 +303,31 @@ enum Haptics {
         if backend == nil && !isDemo && local != nil && !UserDefaults.standard.bool(forKey: "backendMigrated") {
             connectBackend()
         }
-        Task { await reload(quiet: true) }
+        Task { await reload(quiet: true); askForFreshCheck() }
     }
 
     func background() {
         stopScan = true
         toastTimer?.cancel()
         toast = nil
+    }
+
+    // Defer application of a background snapshot, not the clock that changes a light in place.
+    @ObservationIgnored private var deferredOverview: Task<Void, Never>?
+    private var interacting: Bool {
+        func active(_ view: UIView) -> Bool {
+            guard !view.isHidden, view.alpha > 0, view.window != nil else { return false }
+            if view.interactions.compactMap({ $0 as? UIContextMenuInteraction }).contains(where: { $0.menuAppearance != .unknown }) { return true }
+            if let s = view as? UIScrollView, s.isDragging || s.isTracking || s.isDecelerating { return true }
+            return view.subviews.contains(where: active)
+        }
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) where scene.activationState == .foregroundActive {
+            // A menu may move key-window status to a presentation window.
+            for window in scene.windows where !window.isHidden {
+                if active(window) { return true }
+            }
+        }
+        return false
     }
 
     func reload(quiet: Bool = false) async {
@@ -303,6 +356,20 @@ enum Haptics {
             if hybrid?.remoteFailure != nil && !early {
                 // Keep what was last read from the backend rather than making it vanish.
                 fresh.items = overview.items.filter { !$0.isPhoneOwn } + fresh.items
+            }
+            // Never keep the refresh lock during a gesture. A newer result or an explicit pull wins.
+            deferredOverview?.cancel()
+            deferredOverview = nil
+            if quiet && !first && hybrid?.remoteFailure == nil && interacting {
+                deferredOverview = Task { [weak self] in
+                    while self?.interacting == true {
+                        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                    }
+                    guard let self, self.generation == epoch, !Task.isCancelled else { return }
+                    self.deferredOverview = nil
+                    await self.reload(quiet: true)
+                }
+                return
             }
             // Read once more with nothing to wait for before it is shown: a save made meanwhile is in it.
             if let hybrid, let mine = try? hybrid.local.store.items().map({ try $0.view() }) {
@@ -333,7 +400,9 @@ enum Haptics {
             if !isDemo {
                 connection = hybrid?.remote == nil && hybrid != nil ? .local
                     : hybrid?.remoteFailure == nil ? .connected : .offline
+                if connection == .connected { lastSynced = Date() }
             }
+            holdStanding()
             #if targetEnvironment(simulator)
             runCopyScreen()
             #endif
@@ -343,11 +412,14 @@ enum Haptics {
             if loaded && !isDemo && (error as? VaultFault) != .cancelled {
                 connection = .offline
                 problem = VaultFault.message(for: error)
+                holdStanding()
             }
         }
     }
 
     private func clear() {
+        deferredOverview?.cancel()
+        deferredOverview = nil
         generation = UUID()
         refreshing = false
         filter = KeyFilter()
@@ -361,6 +433,9 @@ enum Haptics {
         toastTimer?.cancel()
         toast = nil
         overview = Overview()
+        lastSynced = nil
+        Standard.frozen = nil
+        Standard.sortedAt = nil
         loaded = false
         keysPath = []
         homePath = []
@@ -641,6 +716,14 @@ enum Haptics {
         await checkLocal(item.id)
     }
 
+    /// The owner says whether this account pays; it is kept as the same mark the Mac uses.
+    func setPlan(_ item: KeyItem, _ plan: String) async {
+        let tags = item.tags.filter { !["付费", "免费"].contains($0) } + [plan]
+        await perform("plan:" + item.id, done: "已记下：" + plan + "账号", phoneOnly: item.isPhoneOwn) { service in
+            self.replace(try await service.update(id: item.id, ["tags": tags]))
+        }
+    }
+
     func stopPulling(_ item: KeyItem) {
         do { if let updated = try local?.revoke(id: item.id) { replace(updated) } }
         catch { show(.failure, VaultFault.message(for: error)) }
@@ -652,10 +735,25 @@ enum Haptics {
         }
     }
 
+    /// On opening and on a pull: the backend reads every key again (free), and what it finds is picked up shortly.
+    private func askForFreshCheck() {
+        guard !isDemo, let remote else { return }
+        Task {
+            guard (try? await remote.verify()) != nil else { return }
+            rechecking = true
+            defer { rechecking = false }
+            for wait in [20, 40] {
+                try? await Task.sleep(for: .seconds(wait))
+                await reload(quiet: true)
+            }
+        }
+    }
+
     /// Pull to refresh, on either screen: read again, then ask again only for the keys already agreed to.
     func refreshAll() async {
         await reload()
         guard !isDemo else { return }
+        askForFreshCheck()
         for id in (try? local?.authorized()) ?? [] { await checkLocal(id) }
     }
 
@@ -699,6 +797,11 @@ enum Haptics {
     private var recoveryStore: PairingKeychain { PairingKeychain(host: "recovery-code") }
     var recoveryCode: String? { try? recoveryStore.read() }
     private(set) var hasRecoveryCode = false
+    private(set) var backupFailed = UserDefaults.standard.bool(forKey: "backupFailed")
+    private func noteBackup(failed: Bool) {
+        backupFailed = failed
+        UserDefaults.standard.set(failed, forKey: "backupFailed")
+    }
     func lookForRecoveryCode() { hasRecoveryCode = recoveryCode != nil }
 
     func copyRecoveryCode() {
@@ -716,7 +819,11 @@ enum Haptics {
             let items = try local.store.items()
             let held = items.isEmpty ? RemoteBackup() : try await remote.backup()
             return Backup.plan(local: items, remote: held, code: recoveryCode)
-        } catch { show(.failure, VaultFault.message(for: error)); return nil }
+        } catch {
+            noteBackup(failed: true)
+            show(.failure, VaultFault.message(for: error))
+            return nil
+        }
     }
 
     func backupToBackend() async {
@@ -729,9 +836,16 @@ enum Haptics {
             let code = recoveryCode ?? Backup.newCode()
             try recoveryStore.save(code)
             hasRecoveryCode = true
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["VAULT_SIM_BACKUP_FAILS"] != nil { throw VaultFault.unavailable }
+            #endif
             _ = try await remote.backup(["blob": try Backup.seal(items, code: code), "count": items.count])
+            noteBackup(failed: false)
             show(.success, "已备份 \(items.count) 条，恢复码请另外保存好")
-        } catch { show(.failure, VaultFault.message(for: error)) }
+        } catch {
+            noteBackup(failed: true)
+            show(.failure, VaultFault.message(for: error))
+        }
     }
 
     func restoreFromBackend(code: String, previous: Bool = false) async {
@@ -766,6 +880,7 @@ enum Haptics {
     private func copySecret(_ item: KeyItem, as kind: Clip.Kind, done: String,
                             make: @escaping (RevealedKey) throws -> String) async {
         guard item.kind != .account else { return }
+        if readOnly(item) { show(.failure, Self.needsMac); return }
         let copied = await perform("copy:\(item.id)", phoneOnly: item.isPhoneOwn) { service in
             let revealed = try await service.reveal(id: item.id)
             try DeviceSecurity.publish(try make(revealed), as: kind)
@@ -793,6 +908,7 @@ enum Haptics {
 
     /// Only for showing on screen at the owner's request.
     func secret(_ item: KeyItem) async -> String? {
+        if readOnly(item) { show(.failure, "连上 Mac 才能看"); return nil }
         var value: String?
         await perform("show:\(item.id)", phoneOnly: item.isPhoneOwn) { service in value = try await service.reveal(id: item.id).apiKey }
         return value

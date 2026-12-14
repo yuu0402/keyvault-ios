@@ -345,6 +345,38 @@ struct KeyItem: Decodable, Identifiable, Hashable {
             sent = c.optional(.sent)
         }
     }
+    /// The Mac's last free read that settled whether the site still takes this key.
+    struct Alive: Decodable, Hashable {
+        var at: Date?
+        var ok = false
+        var cause: String?
+        enum CodingKeys: String, CodingKey { case at, ok, cause }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            at = c.date(.at)
+            ok = c.value(.ok, false)
+            cause = c.optional(.cause)
+        }
+    }
+    var alive: Alive?
+    /// What the last free read came to, conclusive or not.
+    struct LastTry: Decodable, Hashable {
+        var at: Date?
+        var result = ""
+        var proof: Date?
+        var misses = 0
+        var grace = false
+        enum CodingKeys: String, CodingKey { case at, result, proof, misses, grace }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            at = c.date(.at)
+            result = c.value(.result, "")
+            proof = c.date(.proof)
+            misses = c.value(.misses, 0)
+            grace = c.value(.grace, false)
+        }
+    }
+    var lastTry: LastTry?
     struct Route: Decodable, Hashable { var path: String; var style: String }
     struct Routes: Decodable, Hashable { var plain: Route; var named: Route }
     var routes: Routes?
@@ -415,7 +447,19 @@ struct KeyItem: Decodable, Identifiable, Hashable {
     var isRelay = false
     var directoryEntry = false
     var loginOnly = false
-    struct Catalog: Decodable, Hashable { var state: String }
+    /// How complete the model list is, when it was last read and when last tried.
+    struct Catalog: Decodable, Hashable {
+        var state: String
+        var lastSuccessAt: Date?
+        var lastAttemptAt: Date?
+        enum CodingKeys: String, CodingKey { case state, lastSuccessAt = "last_success_at", lastAttemptAt = "last_attempt_at" }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            state = c.value(.state, "")
+            lastSuccessAt = c.date(.lastSuccessAt)
+            lastAttemptAt = c.date(.lastAttemptAt)
+        }
+    }
     var catalog: Catalog?
     var models: [String] = []
     var health = Health()
@@ -431,7 +475,7 @@ struct KeyItem: Decodable, Identifiable, Hashable {
         case catalog = "models_status"
         case username
         case fingerprints, authorization, keyType = "key_type"
-        case runs, testable, pullAllowed = "pull_allowed", usable, routes, stability, fingerprintToday = "fingerprint_today", stabilityPlan = "stability_plan", sizeLimit = "size_limit"
+        case runs, testable, pullAllowed = "pull_allowed", alive, lastTry = "last_try", usable, routes, stability, fingerprintToday = "fingerprint_today", stabilityPlan = "stability_plan", sizeLimit = "size_limit"
         case apiBase = "api_base", duplicateOf = "duplicate_of", watchRequested = "watch_requested"
         case watch, hasBalanceToken = "has_balance_token"
         case expiresAt = "expires_at", isRelay = "is_relay", inUse = "in_use"
@@ -459,6 +503,8 @@ struct KeyItem: Decodable, Identifiable, Hashable {
         expiresAt = c.date(.expiresAt)
         testable = c.value(.testable, false)
         pullAllowed = c.value(.pullAllowed, false)
+        alive = c.optional(.alive)
+        lastTry = c.optional(.lastTry)
         usable = c.optional(.usable)
         routes = c.optional(.routes)
         stability = c.optional(.stability)

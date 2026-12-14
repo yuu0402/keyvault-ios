@@ -6,6 +6,8 @@ import Foundation
     static func expect(_ ok: Bool, _ message: String = "", line: Int = #line) { precondition(ok, "line \(line) " + message) }
     /// Nothing secret-shaped is written in this file: it is made new on every run.
     static func made(_ prefix: String) -> String { prefix + UUID().uuidString.replacingOccurrences(of: "-", with: "") }
+    /// "Just now", for fixtures that are meant to count as recently verified.
+    static let seen = ISO8601DateFormatter().string(from: Date())
     static func temp() -> URL { FileManager.default.temporaryDirectory.appending(path: "v34-" + UUID().uuidString + "/vault.bin") }
 
     final class Log: @unchecked Sendable { var urls: [String] = []; var methods: Set<String> = [] }
@@ -108,9 +110,9 @@ import Foundation
         let gone = try await run("https://api.openai.com/v1", ["https://api.openai.com/v1/models": (401, #"{"error":{"code":"invalid_api_key"}}"#)])
         expect(gone.state.kind == .dead)
         let blocked = try await run("https://api.anthropic.com", ["https://api.anthropic.com/v1/models": (403, #"{"error":{"type":"unsupported_country_region_territory"}}"#)])
-        expect(blocked.state.kind == .stuck && blocked.state.why.contains("地区"))
+        expect(blocked.state.kind == .limited && blocked.state.tag == "受限" && blocked.state.why.contains("地区"), "where the call came from is not about the key")
         let blank = try await run("https://dashscope.aliyuncs.com/compatible-mode/v1", ["https://dashscope.aliyuncs.com/compatible-mode/v1/models": (200, "{}")])
-        expect(blank.state.kind == .stuck && blank.state.tag == "没验过" && blank.quota.display == "本地模式查不了额度")
+        expect(blank.state.kind == .unverified && blank.state.tag == "没验证通过" && blank.quota.display == "本地模式查不了额度", "no list is not a refusal")
         let relay = try await run("https://relay.example/v1", [
             "https://relay.example/v1/dashboard/billing/subscription": (200, #"{"hard_limit_usd":20}"#),
             "https://relay.example/v1/dashboard/billing/usage": (200, #"{"total_usage":500}"#)])
@@ -123,7 +125,7 @@ import Foundation
         expect(http.quota.display == "本地模式查不了额度")
         print("PASS free reads only: balances, refusals, and unknowns")
 
-        let one = made("sk-"), two = made("sk-"), three = made("sk-")
+        let one = made("sk-"), two = made("sk-")
         let loginPrefix = ["sk", "ant", "oat01", ""].joined(separator: "-")
         let shared = Paste.recognise("中转站 https://api.relay.example/v1\nkey: \(one)\n备用 \(two)\nlogin \(made(loginPrefix))")
         expect(shared.map(\.url) == ["https://api.relay.example/v1", "https://api.relay.example/v1"])
@@ -154,6 +156,9 @@ import Foundation
 
         try await severe()
         try await second()
+        try standard()
+        try await reviewed()
+        try third()
     }
 
     /// One counter-example for each thing the independent review called severe.
@@ -239,8 +244,8 @@ import Foundation
             var item = LocalItem()
             item.name = "work-\(n)"; item.url = "https://same.example/v1"; item.secret = made("sk-")
             item.checked = Data((state == "good"
-                ? #"{"usable":{"ok":true,"at":"2026-12-13T12:00:00+00:00","models":[{"name":"m","ms":100}]}}"#
-                : #"{"usable":{"ok":false,"cause":"key_invalid","at":"2026-12-13T12:00:00+00:00"}}"#).utf8)
+                ? #"{"usable":{"ok":true,"at":"\#(seen)","models":[{"name":"m","ms":100,"at":"\#(seen)"}]}}"#
+                : #"{"usable":{"ok":false,"cause":"key_invalid","at":"\#(seen)"}}"#).utf8)
             return try item.view()
         }
         let many = try (1...44).map { try row($0, state: $0 == 33 ? "dead" : "good") }
@@ -296,8 +301,8 @@ import Foundation
             try vault.store.change { items in
                 let at = items.firstIndex { $0.id == made.id }!
                 items[at].checked = Data((model.map {
-                    #"{"usable":{"ok":true,"at":"2026-12-13T12:00:00+00:00","models":[{"name":"\#($0)","ms":100}]}}"#
-                } ?? #"{"usable":{"ok":true,"listed":true,"at":"2026-12-13T12:00:00+00:00","models":[]}}"#).utf8)
+                    #"{"usable":{"ok":true,"at":"\#(seen)","models":[{"name":"\#($0)","ms":100,"at":"\#(seen)"}]}}"#
+                } ?? #"{"usable":{"ok":true,"listed":true,"at":"\#(seen)","models":[]}}"#).utf8)
             }
             return try await vault.overview().items.first { $0.id == made.id }!
         }
@@ -314,7 +319,7 @@ import Foundation
         expect(Simple.choice(keys, want: .claude, picked: gpt.id)?.id == claude.id, "a picked GPT key does not survive asking for Claude")
         expect(Simple.choice([gpt, spare], want: .claude, picked: gpt.id) == nil, "nothing matches: nothing to copy")
         expect(Simple.choice(keys, want: .all, picked: spare.id)?.id != spare.id, "an untried key is never the one copied")
-        expect(Simple.untried(keys).map(\.id) == [spare.id])
+        expect(Simple.untried(keys).never.map(\.id) == [spare.id])
         print("PASS review 2, severe 1: the tile, its menu and the copy agree")
 
         // Severe 2: what was backed up opens on a phone that starts with nothing.
@@ -345,5 +350,295 @@ import Foundation
         expect(try await vault.overview().items.first { $0.id == asked.id }?.pullAllowed == true)
         expect(try vault.revoke(id: asked.id).pullAllowed == false && !vault.authorized().contains(asked.id))
         print("PASS review 2, medium: slow backend, one count, consent can be withdrawn")
+    }
+
+    /// V37: green means "take it now and it works with a good model", and nothing less.
+    static func standard() throws {
+        let now = Date(), stamp = ISO8601DateFormatter()
+        func ago(_ seconds: TimeInterval) -> String { stamp.string(from: now.addingTimeInterval(-seconds)) }
+        /// A relay that answered with `models`; the Mac last saw its key accepted `seen` seconds ago.
+        func relay(_ tail: String, models: [String], seen: TimeInterval = 60, answered: TimeInterval = 600,
+                   extra: String = "", failed: String = "", host: String = "r.example") throws -> KeyItem {
+            let lines = models.map { #"{"name":"\#($0)","ms":100,"at":"\#(ago(answered))"}"# }.joined(separator: ",")
+            let text = #"{"id":"\#(tail)","kind":"api_key","label":"\#(tail)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(tail)","alive":{"at":"\#(ago(seen))","ok":true},"usable":{"ok":true,"at":"\#(ago(seen > 7200 ? seen : answered))","models":[\#(lines)],"failed":[\#(failed)]}\#(extra)}"#
+            return try JSONDecoder().decode(KeyItem.self, from: Data(text.utf8))
+        }
+        let fine = try relay("fine", models: ["claude-sonnet-5", "gpt-5.4"])
+        expect(fine.state.kind == .good && fine.verifiedText.contains("上次对话成功"))
+
+        // Seen too long ago: not green, whatever it did before.
+        let stale = try relay("stal", models: ["claude-sonnet-5"], seen: 3 * 3600, answered: 3 * 3600)
+        expect(stale.state.kind == .unverified && stale.state.tag == "过期" && Shelf.bucket(stale.state) == .untested)
+        expect(try relay("mute", models: ["gpt-5.4"], answered: 8 * 86400).state.tag == "过期", "no real answer for a week")
+
+        // Only old models: yellow, and it says which.
+        let old = try relay("olds", models: ["gpt-4o", "glm-4.5-flash", "claude-3-5-sonnet-20241022"])
+        expect(old.state.kind == .limited && old.state.tag == "只剩旧模型" && old.state.why.contains("gpt-4o"))
+        expect(try relay("mixd", models: ["gpt-4o", "deepseek-v4-pro"]).state.kind == .good, "one current model is enough")
+        for (name, isOld) in [("gpt-5", false), ("o3-mini", true), ("claude-opus-4-5-20251101", false), ("claude-sonnet-4-20250514", true),
+                              ("deepseek-v3.2", false), ("deepseek-v3-0324", true), ("glm-5-3-flash-260828", false), ("qwen-72b-chat", true),
+                              ("qwen3.8-max", false), ("doubao-seed-2-1-lite-260915", false), ("deepseek-chat", false), ("x/kimi-k2.6", false)] {
+            expect(Standard.isOld(name) == isOld, name)
+        }
+
+        // A free account: yellow, from the mark the App already had.
+        let free = try relay("free", models: ["gpt-5.4"], extra: #","tags":["免费"]"#)
+        expect(free.state.kind == .limited && free.state.tag == "免费账号" && Shelf.bucket(free.state) == .limited)
+
+        // A current model refused for money or queueing: part of the key is down.
+        let part = try relay("part", models: ["deepseek-v4-pro"],
+                             extra: #","quota":{"state":"available","unit":"CNY","remaining":50}"#, failed: #"{"name":"glm-5.3","cause":"arrears","title":"账户欠费"}"#)
+        expect(part.state.kind == .limited && part.state.tag == "部分可用" && part.state.why.contains("glm-5.3"))
+
+        // The newest free read refused the key: dead, though it answered before.
+        let dead = try relay("dead", models: ["gpt-5.4"], extra: #","health":{"state":"error","detail":"Key 已失效","checked_at":"\#(ago(10))"}"#)
+        expect(dead.state.kind == .dead)
+
+        // The big number counts green only; the bar and the pills agree with it.
+        let all = [fine, stale, old, free, part, dead]
+        let buckets = Shelf.counts(all), wall = Wall.counts(all)
+        expect(buckets[.good] == 1 && buckets[.limited] == 3 && buckets[.untested] == 1 && buckets[.dead] == 1)
+        expect(wall.usable == buckets[.good] && wall.limited == buckets[.limited] && wall.untested == buckets[.untested]
+               && wall.broken == (buckets[.dead] ?? 0) + (buckets[.arrears] ?? 0), "the overview and the pills agree")
+
+        // Only green is recommended. An explicit backup choice is not persisted as the next recommendation.
+        let other = try relay("free2", models: ["gpt-5.4"], extra: #","tags":["免费"]"#, host: "f.example")
+        expect(Simple.candidates([fine, other, stale], want: .all).map(\.id) == ["fine"])
+        expect(Shelf.best(of: [old, fine])?.id == "fine")
+        let noneGreen = [other, stale, dead]
+        expect(Simple.candidates(noneGreen, want: .all).isEmpty && Simple.recommend(noneGreen, want: .all).isEmpty)
+        expect(Simple.shown(noneGreen, want: .all, picked: other.id, held: other.id) == nil)
+        expect(Simple.shown(noneGreen, want: .all, picked: "", held: "", backup: other.id)?.id == other.id)
+        expect(Simple.shown(noneGreen, want: .all, picked: "", held: "", backup: dead.id) == nil)
+        let only = Simple.backups(noneGreen, want: .all)
+        expect(!only.isEmpty && !only.contains { $0.id == "dead" } && only.allSatisfy { !$0.state.usable && $0.state.secondBest })
+
+        // Review: the menu's tick is on the key in use, even when it is the site's second one.
+        let second = try relay("sec2", models: ["gpt-5.4"])
+        let rows = Simple.providerRows(Simple.recommend([fine, second], want: .all), current: second)
+        expect(rows.map(\.id) == ["sec2"])
+        print("PASS v37: stale, old-only, free and partly-down keys are not green; dead turns red; only green is offered first")
+    }
+
+    /// V38: each counter-example of the v37 review, on made-up records.
+    static func reviewed() async throws {
+        let now = Date(), stamp = ISO8601DateFormatter()
+        func ago(_ seconds: TimeInterval) -> String { stamp.string(from: now.addingTimeInterval(-seconds)) }
+        func item(_ tail: String, _ rest: String, alive: TimeInterval? = 60) throws -> KeyItem {
+            try item(tail, "api.openai.com", rest, alive: alive)
+        }
+        func item(_ tail: String, _ host: String, _ rest: String, alive: TimeInterval? = 60) throws -> KeyItem {
+            let standing = alive.map { #","alive":{"at":"\#(ago($0))","ok":true}"# } ?? ""
+            let text = #"{"id":"\#(tail)","kind":"api_key","label":"\#(tail)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(tail)"\#(standing)\#(rest)}"#
+            return try JSONDecoder().decode(KeyItem.self, from: Data(text.utf8))
+        }
+        func models(_ names: String...) -> String { #","models":["# + names.map { "\"\($0)\"" }.joined(separator: ",") + "]" }
+        func answered(_ names: [String], _ seconds: TimeInterval = 600, failed: String = "") -> String {
+            let rows = names.map { #"{"name":"\#($0)","ms":100,"at":"\#(ago(seconds))"}"# }.joined(separator: ",")
+            return #","usable":{"ok":true,"at":"\#(ago(seconds))","models":[\#(rows)],"failed":[\#(failed)]}"#
+        }
+
+        // Severe 1: the latest list says what there is; history only what was used.
+        let retired = try item("hist", models("gpt-4o") + #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[],"history":[{"name":"gpt-5","at":"\#(ago(600))"}]}"#)
+        expect(retired.state.kind == .limited && retired.state.tag == "只剩旧模型", "history does not keep it green")
+        let pictures = try item("pics", models("gpt-image-2", "bge-m3") + #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[]}"#)
+        expect(pictures.state.kind == .limited && pictures.state.why == "没查到可用的对话模型")
+        let current = try item("good", models("gpt-5") + #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[]}"#)
+        expect(current.state.kind == .good && Simple.candidates([retired, current], want: .gpt).map(\.id) == ["good"])
+        expect(!Simple.wanted(retired, .gpt).contains("gpt-5"))
+
+        // Severe 2: three things kept apart. A refusal is undone by a later read; failures and history are not.
+        let answers = models("gpt-5", "glm-5") + answered(["gpt-5"], failed: #"{"name":"glm-5","cause":"rate_limited","title":"t"}"#)
+        let shut = try item("shut", "r.example", answers + #","alive":{"at":"\#(ago(5))","ok":false,"cause":"key_invalid"}"#, alive: nil)
+        expect(shut.state.kind == .dead && shut.verifiedText.hasSuffix("被拒"))
+        let back = try item("back", "r.example", answers, alive: 1)
+        expect(back.state.kind == .limited && back.state.tag == "部分可用", "a list coming back does not wipe the failure")
+        let gone = try item("gone", "r.example", models("gpt-4o") + #","usable":{"ok":false,"cause":"no_model","models":[],"failed":[],"history":[{"name":"gpt-5","at":"\#(ago(600))"}]}"#)
+        expect(!gone.state.usable && !gone.state.broken && Simple.candidates([gone, current], want: .gpt).map(\.id) == ["good"])
+
+        // Severe 3: only an outright refusal, with the site's own words.
+        let bad: [String: Any] = ["error": ["code": "invalid_api_key"]]
+        func refusal(_ status: Int, _ doc: [String: Any]) -> String? {
+            let read = ReadVerdict.read(status, doc)
+            return read.kind == .dead ? read.why : nil
+        }
+        expect(refusal(401, bad) == "key_invalid" && refusal(200, bad) == "key_invalid")
+        for (status, doc) in [(401, [:]), (403, [:]), (429, bad), (503, bad), (500, bad), (0, [:]), (200, [:])] as [(Int, [String: Any])] {
+            expect(refusal(status, doc) == nil, "\(status)")
+        }
+        let key = FixedKey(value: SymmetricKey(size: .bits256))
+        final class Answer: @unchecked Sendable { var status = 200; var body = #"{"data":[{"id":"gpt-5"}]}"# }
+        let answer = Answer()
+        let vault = LocalVault(store: LocalStore(file: temp(), key: key), checker: LocalCheck(fetch: { _ in (answer.status, Data(answer.body.utf8)) }))
+        let mine = try await vault.create(["kind": "api_key", "base_url": "https://api.openai.com/v1", "api_key": made("sk-")])
+        try vault.authorize(id: mine.id)
+        let first = try await vault.check(id: mine.id, what: ["usable"], model: nil)
+        expect(first.state.kind == .good)
+        for (status, body) in [(503, #"{"error":{"code":"invalid_api_key"}}"#), (401, "<html>proxy</html>"), (429, "{}"), (200, #"{"data":[]}"#)] {
+            answer.status = status; answer.body = body
+            let after = try await vault.check(id: mine.id, what: ["usable"], model: nil)
+            // V40: only the first temporary failure keeps green.
+            expect(after.catalog?.lastSuccessAt == first.catalog?.lastSuccessAt && after.listMissed && !after.state.broken
+                   && (status == 503 ? after.state.kind == .good : after.state.tag == "没验证通过"),
+                   "\(status) keeps the last good read and says this one got nothing")
+        }
+        answer.status = 401; answer.body = #"{"error":{"code":"invalid_api_key"}}"#
+        expect(try await vault.check(id: mine.id, what: ["usable"], model: nil).state.kind == .dead)
+        answer.status = 200; answer.body = #"{"data":[{"id":"gpt-4o"}]}"#
+        let recovered = try await vault.check(id: mine.id, what: ["usable"], model: nil)
+        expect(recovered.state.kind == .limited && recovered.state.tag == "只剩旧模型", "recovered, judged by today's list")
+
+        // Medium 4: the family first, then versions; reasons on rows; stale and never-tried apart.
+        let mixed = try item("oldg", "a.example", models("gpt-4o", "claude-opus-5") + answered(["gpt-4o", "claude-opus-5"]))
+        let newer = try item("newg", "b.example", models("gpt-5") + answered(["gpt-5"]))
+        expect(mixed.state.usable && newer.state.usable)
+        expect(Simple.candidates([mixed, newer], want: .gpt).map(\.id) == ["newg"])
+        expect(Simple.choice([mixed, newer], want: .gpt, picked: "oldg")?.id == "newg", "a key picked earlier does not survive")
+        expect(Simple.note(mixed, .gpt) == "只有旧 GPT" && Simple.note(mixed, .claude) == nil)
+        expect(Simple.candidates([mixed], want: .gpt).map(\.id) == ["oldg"], "with nothing better it is offered, and says so")
+        let expired = try item("expd", "c.example", models("gpt-5") + answered(["gpt-5"], 9 * 86400))
+        let never = try item("nevr", "d.example", "", alive: nil)
+        let split = Simple.untried([expired, never])
+        expect(split.stale.map(\.id) == ["expd"] && split.never.map(\.id) == ["nevr"])
+
+        // Medium 5: versions as whole numbers, spellings unified, other uses left out.
+        for name in ["chatgpt-4o-latest", "gpt4.1", "openai/GPT-4o-2024-11-20", "qwen-32b-chat", "claude-3-5-sonnet-20241022", "o3-mini"] {
+            expect(Standard.era(name) == .old, name)
+        }
+        for name in ["glm-4.10", "gpt-5-latest", "claude-opus-4-5-20251101", "glm-5-3-flash-260828"] { expect(Standard.era(name) == .current, name) }
+        for name in ["deepseek-chat", "gpt-oss-120b", "some-new-thing"] { expect(Standard.era(name) == .unknown, name) }
+        for name in ["bge-m3", "cogview-3", "cosyvoice-v2", "text-embedding-3", "whisper-1"] { expect(Standard.era(name) == .notChat, name) }
+        let padded = try item("padd", "e.example", models("gpt-4o", "bge-m3", "cogview-3") + answered(["gpt-4o"]))
+        expect(padded.state.tag == "只剩旧模型")
+
+        // Medium 6: the owner's mark first; packs and one refused model do not make an account free.
+        let pack = #","quota":{"state":"available","unit":"CNY","remaining":0,"details":[{"name":"资源包","unit":"次","remaining":10}]}"#
+        expect(try item("pack", "open.bigmodel.cn", models("glm-5") + pack).tier == .unknown)
+        expect(try item("one", "r.example", answered(["gpt-5"], failed: #"{"name":"glm-5","cause":"quota_used","title":"t"}"#)).tier == .unknown)
+        expect(try item("paid", "open.bigmodel.cn", pack + #","tags":["付费"]"#).tier == .paid)
+        expect(Tier.free.sentence.contains("只能用免费模型") == false)
+        let marked = try await vault.update(id: mine.id, ["tags": ["免费"]])
+        expect(marked.tier == .free && marked.state.tag == "免费账号", "the phone's own key can be marked by hand")
+
+        // Medium 8: a time in the future proves nothing; the edges; one instant; out of reach, nothing greys.
+        let tomorrow = try item("futr", "r.example", models("gpt-5") + answered(["gpt-5"], -86400), alive: -86400)
+        expect(tomorrow.verifiedAt(now: now) == nil && tomorrow.state(now: now).kind == .unverified)
+        let edge = try item("edge", "r.example", models("gpt-5") + answered(["gpt-5"], 7200), alive: 7200)
+        let at = Date(timeIntervalSince1970: (now.timeIntervalSince1970).rounded(.down))
+        expect(edge.state(now: at).kind == .good && edge.state(now: at.addingTimeInterval(2)).kind == .unverified)
+        Standard.clock = now.addingTimeInterval(3 * 3600)
+        expect(current.state.kind == .unverified, "the clock moving on is enough, no request needed")
+        Standard.frozen = now
+        var local = LocalItem(); local.url = "https://api.openai.com/v1"; local.secret = made("sk-"); local.checked = Data("{}".utf8)
+        expect(current.state.kind == .good && Standard.time(phoneOwn: true) == Standard.clock, "only the backend's items are held")
+        Standard.clock = nil; Standard.frozen = nil
+
+        // Medium 9: one sorting everywhere.
+        let free = try item("free", "f.example", models("gpt-5") + answered(["gpt-5"]) + #","tags":["免费"]"#)
+        let onlyPending = [free, retired, expired]
+        let ring = Wall.counts(onlyPending), pills = Shelf.counts(onlyPending)
+        expect(ring.usable == 0 && ring.broken == 0 && Wall.problems(onlyPending).isEmpty)
+        expect(Shelf.pending(onlyPending) == (2, 1) && ring.limited == pills[.limited] && ring.untested == pills[.untested])
+        let queued = try item("wait", "g.example", #","usable":{"ok":false,"cause":"rate_limited","models":[],"failed":[{"name":"m","cause":"rate_limited","title":"t"}]}"#)
+        expect(Shelf.bucket(queued.state) == .limited && Wall.problems([queued]).isEmpty, "queueing is limited, not a problem")
+        var twin = current; twin.id = "twin"; twin.duplicateOf = "good"
+        expect(twin.isExtraCopy && !Simple.candidates([current, twin], want: .all).contains { $0.id == "twin" })
+
+        // Minor 10: what was read and what answered are said separately.
+        expect(newer.verifiedText.contains("确认钥匙"))
+        expect(newer.verifiedText.contains("上次对话成功："))
+        print("PASS v38: the review's counter-examples")
+    }
+
+    /// V39: each counter-example of the v38 review that the shared table does not cover.
+    static func third() throws {
+        let now = Date(), stamp = ISO8601DateFormatter(), day = 86400.0
+        func ago(_ seconds: TimeInterval) -> String { stamp.string(from: now.addingTimeInterval(-seconds)) }
+        func item(_ tail: String, _ host: String, _ rest: String) throws -> KeyItem {
+            let text = #"{"id":"\#(tail)","kind":"api_key","label":"\#(tail)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(tail)"\#(rest)}"#
+            return try JSONDecoder().decode(KeyItem.self, from: Data(text.utf8))
+        }
+        let alive = #","alive":{"at":"\#(ago(60))","ok":true}"#
+        func models(_ names: [String]) -> String { #","models":["# + names.map { "\"\($0)\"" }.joined(separator: ",") + "]" }
+        func answered(_ pairs: [(String, TimeInterval)]) -> String {
+            let rows = pairs.map { #"{"name":"\#($0.0)","ms":100,"at":"\#(ago($0.1))"}"# }.joined(separator: ",")
+            return #","usable":{"ok":true,"models":[\#(rows)]}"#
+        }
+
+        // B: seven days are counted per model, among what is listed now.
+        let mixed = try item("mixx", "r.example", alive + models(["gpt-5", "claude-sonnet-5"]) + answered([("gpt-5", 10 * day), ("claude-sonnet-5", 300)]))
+        expect(mixed.state.kind == .good && mixed.fresh(now: now) == ["claude-sonnet-5"])
+        expect(Simple.candidates([mixed], want: .gpt).isEmpty, "a GPT that last answered ten days ago is not offered")
+        expect(Simple.candidates([mixed], want: .claude).map(\.id) == ["mixx"])
+        expect(mixed.answers(now: now).map(\.name) == ["claude-sonnet-5", "gpt-5"], "the page can say which answered when")
+        let older = try item("oldr", "r.example", alive + models(["gpt-4o", "gpt-5"]) + answered([("gpt-4o", 300), ("gpt-5", 10 * day)]))
+        expect(older.state.kind == .limited && older.state.tag == "只剩旧模型", older.state.why)
+        let vectors = try item("vect", "r.example", alive + models(["gpt-5", "bge-m3"]) + answered([("bge-m3", 300), ("gpt-5", 10 * day)]))
+        expect(vectors.state.kind == .unverified && vectors.state.tag == "过期" && vectors.state.why.contains("待重验：gpt-5"), vectors.state.why)
+
+        // D: a failure of a model that is no longer listed says nothing today.
+        let moved = try item("movd", "r.example", alive + models(["gpt-4o"])
+            + #","usable":{"ok":false,"cause":"rate_limited","models":[],"failed":[{"name":"glm-5","cause":"rate_limited","title":"t"}],"history":[{"name":"gpt-5","at":"\#(ago(day))"}]}"#)
+        expect(!moved.state.broken && moved.state.tag == "只剩旧模型", "\(moved.state.kind) \(moved.state.why)")
+
+        // Rule 5: only old ones and a name nobody knows: a new model to be confirmed.
+        let alias = try item("alia", "api.openai.com", alive + models(["gpt-4o", "brand-new-one"]) + #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[]}"#)
+        expect(alias.state.kind == .limited && alias.state.tag == "新型号待确认", alias.state.why)
+        let unknownOnly = try item("unkn", "api.openai.com", alive + models(["deepseek-chat"]) + #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[]}"#)
+        expect(unknownOnly.state.kind == .good)
+
+        // E: nothing paid in is not nothing to use; no sign of the plan asks only at vendors known for a free tier.
+        func quota(_ left: Double, _ details: String) -> String {
+            #","quota":{"state":"available","unit":"USD","remaining":\#(left),"checked_at":"\#(ago(60))","details":[\#(details)]}"#
+        }
+        let listedOK = #","usable":{"ok":true,"listed":true,"at":"\#(ago(60))","models":[]}"#
+        let neverPaid = try item("never", "openrouter.ai", alive + models(["openai/gpt-5"]) + listedOK
+            + #","quota":{"state":"available","kind":"spendable","unit":"USD","remaining":0,"checked_at":"\#(ago(60))","details":[{"name":"账户里剩的充值","unit":"USD","remaining":0,"total":0},{"name":"今天免费模型还能用","unit":"次","remaining":50}]}"#)
+        expect(neverPaid.state.kind == .limited && neverPaid.state.why == "付费余额为 0，免费额度可用（今天还有 50 次）", neverPaid.state.why)
+        let marked = try item("mkfr", "api.deepseek.com", alive + models(["deepseek-v4"]) + listedOK + quota(0, "") + #","tags":["免费"]"#)
+        expect(marked.state.kind == .limited && marked.state.why.hasPrefix("付费余额为 0，免费额度待确认"), marked.state.why)
+        let gift = try item("gift", "api.deepseek.com", alive + models(["deepseek-v4"]) + listedOK
+            + quota(5, #"{"name":"充值余额","unit":"CNY","remaining":0},{"name":"有效赠金","unit":"CNY","remaining":5}"#))
+        expect(gift.tier == .unknown && gift.state.kind == .good, "no payment record is not never paid, and not a free-tier vendor")
+        let pack = try item("pack", "api.deepseek.com", alive + models(["deepseek-v4"]) + listedOK + quota(0, #"{"name":"资源包","unit":"次","remaining":10}"#))
+        expect(pack.state.tag == "剩次数" && pack.state.why == "付费余额为 0，还有 10 次", pack.state.why)
+        for host in ["open.bigmodel.cn", "api.siliconflow.cn", "openrouter.ai"] {
+            let asked = try item("askk", host, alive + models(["glm-5"]) + listedOK)
+            expect(asked.state.kind == .limited && asked.state.tag == "套餐未知", "\(host): \(asked.state.why)")
+            let paid = try item("paid", host, alive + models(["glm-5"]) + listedOK + #","tags":["付费"]"#)
+            expect(paid.state.kind == .good, "confirmed paid, judged as usual")
+        }
+
+        // F: out of reach the colour holds, the words keep real time.
+        let held = try item("held", "api.openai.com", alive + models(["gpt-5"]) + listedOK)
+        Standard.frozen = now
+        Standard.clock = now.addingTimeInterval(10 * day)
+        expect(held.state.kind == .good && held.verifiedText.contains("10 天前"), held.verifiedText)
+        Standard.frozen = nil
+        expect(held.state.kind == .unverified)
+        Standard.clock = nil
+
+        // G: a light running out moves no row and does not swap the tile's key.
+        let soon = try item("soon", "s.example", #","alive":{"at":"\#(ago(7190))","ok":true}"# + models(["gpt-5"]) + answered([("gpt-5", 7190)]) + #","quota":{"state":"available","unit":"CNY","remaining":9,"checked_at":"\#(ago(7190))"}"#)
+        let later = try item("late", "s.example", #","alive":{"at":"\#(ago(100))","ok":true}"# + models(["gpt-5"]) + answered([("gpt-5", 100)]))
+        Standard.sortedAt = now; Standard.clock = now
+        let order = Shelf.groups([soon, later], official: false)[0].rows.map(\.id)
+        let chosen = Simple.shown([soon, later], want: .all, picked: "", held: "")!
+        Standard.clock = now.addingTimeInterval(30)
+        expect(soon.state.kind == .unverified && Shelf.groups([soon, later], official: false)[0].rows.map(\.id) == order, "rows stay put")
+        expect(Simple.shown([soon, later], want: .all, picked: "", held: chosen.id)?.id == chosen.id, "the key on the tile stays")
+        let refused = try item("soon", "s.example", #","alive":{"at":"\#(ago(5))","ok":false,"cause":"key_invalid"}"# + models(["gpt-5"]) + answered([("gpt-5", 100)]))
+        expect(Simple.shown([refused, later], want: .all, picked: "", held: "soon") == nil, "show a switch action instead of silently replacing a dead one")
+        Standard.sortedAt = nil; Standard.clock = nil
+
+        // 8 and 10: a time still to come is a clock problem; each source is named.
+        let ahead = try item("ahed", "r.example", #","alive":{"at":"\#(ago(-day))","ok":true}"#)
+        expect(ahead.verifiedText == "设备时间不一致")
+        let balanceOnly = try item("balo", "r.example", #","quota":{"state":"available","unit":"CNY","remaining":9,"checked_at":"\#(ago(120))"}"#)
+        expect(balanceOnly.verifiedText.hasPrefix("上次查余额："), balanceOnly.verifiedText)
+        let oldRecord = try item("oldc", "r.example", #","health":{"state":"ok","detail":"","checked_at":"\#(ago(120))"}"#)
+        expect(oldRecord.verifiedText.hasPrefix("旧记录，检查方式不详"), oldRecord.verifiedText)
+        expect(Ago.text(now.addingTimeInterval(day)) == "设备时间不一致")
+        print("PASS v39: per-model week, listed failures only, money apart from plan, honest times, rows that stay put")
     }
 }

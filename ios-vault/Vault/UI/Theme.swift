@@ -204,8 +204,10 @@ extension KeyItem {
         if missingURL { return ("地址待补", Palette.warn, "link.badge.plus") }
         // One verdict everywhere: green only for what a real request has shown.
         let state = state
-        if state.broken { return (state.word, Palette.bad, "xmark.octagon.fill") }
+        if state.kind == .dead || state.kind == .empty { return (state.word, Palette.bad, "xmark.octagon.fill") }
+        if state.broken { return (state.word, Palette.warn, "exclamationmark.triangle.fill") }
         if state.kind == .unverified { return (state.word, Palette.idle, "circle.dashed") }
+        if state.kind == .limited { return (state.word, Palette.warn, "exclamationmark.circle.fill") }
         return (state.word, state.tag == nil ? Palette.good : Palette.warn, "checkmark.circle.fill")
     }
 

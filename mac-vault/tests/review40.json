@@ -1,0 +1,325 @@
+{
+  "K": [
+    [
+      401,
+      "API key is no longer valid"
+    ],
+    [
+      403,
+      "This API key was deactivated"
+    ],
+    [
+      400,
+      "API key has been deleted"
+    ],
+    [
+      401,
+      "密钥已被撤销"
+    ],
+    [
+      403,
+      "该令牌已被吊销，请换一把"
+    ],
+    [
+      401,
+      "认证失败：您提供的密钥不正确"
+    ],
+    [
+      401,
+      "Your API-Key has expired"
+    ],
+    [
+      403,
+      "The supplied access token has expired"
+    ],
+    [
+      401,
+      {
+        "error": {
+          "type": "expired_token"
+        }
+      }
+    ],
+    [
+      200,
+      {
+        "success": false,
+        "msg": "API 密钥已作废"
+      }
+    ],
+    [
+      401,
+      {
+        "error_description": "The API key has been revoked by its owner"
+      }
+    ],
+    [
+      403,
+      {
+        "error": {
+          "code": "api_key_disabled",
+          "message": "API key disabled; contact support in your region"
+        }
+      }
+    ]
+  ],
+  "P": [
+    [
+      403,
+      "This API key is invalid for this IP"
+    ],
+    [
+      403,
+      "API key is invalid for the selected project"
+    ],
+    [
+      403,
+      "Your access to this model has been revoked"
+    ],
+    [
+      403,
+      "API key valid, but model ID invalid"
+    ],
+    [
+      403,
+      "Your token is invalid from this origin"
+    ],
+    [
+      401,
+      "密钥有效，来源 IP 不允许"
+    ],
+    [
+      403,
+      "Access denied by organisation policy"
+    ],
+    [
+      403,
+      "访问被权限策略拒绝"
+    ],
+    [
+      401,
+      "Invalid token for audience"
+    ],
+    [
+      403,
+      "Permission to access this resource has been revoked"
+    ],
+    [
+      403,
+      "密钥绑定的项目不存在"
+    ],
+    [
+      403,
+      {
+        "error": {
+          "code": "group_not_allowed",
+          "message": "Your subscription does not include this group"
+        }
+      }
+    ]
+  ],
+  "T": [
+    [
+      504,
+      "Your API key has expired"
+    ],
+    [
+      502,
+      "余额不足，请重试"
+    ],
+    [
+      429,
+      "Token revoked"
+    ],
+    [
+      408,
+      "insufficient balance"
+    ],
+    [
+      503,
+      "request failed: Invalid API Key"
+    ],
+    [
+      200,
+      "Service not available right now"
+    ],
+    [
+      200,
+      "系统正在升级，请稍后重试"
+    ],
+    [
+      200,
+      "Proxy timeout"
+    ],
+    [
+      401,
+      "Authentication service unavailable"
+    ],
+    [
+      400,
+      "Service is busy, retry in 20s"
+    ],
+    [
+      403,
+      "临时维护：密钥已失效"
+    ],
+    [
+      200,
+      {
+        "code": 504,
+        "message": "上游超时"
+      }
+    ]
+  ],
+  "B": [
+    [
+      402,
+      "Payment required for this account"
+    ],
+    [
+      403,
+      "You have insufficient credits"
+    ],
+    [
+      400,
+      "Not enough credits to continue"
+    ],
+    [
+      403,
+      "Credit balance exhausted"
+    ],
+    [
+      403,
+      "余额已耗尽，需充值"
+    ],
+    [
+      200,
+      "账户可用余额不足，请充值"
+    ],
+    [
+      403,
+      "账户已经欠费，请续费"
+    ],
+    [
+      401,
+      "Your account is past due"
+    ],
+    [
+      403,
+      {
+        "code": "insufficient_quota",
+        "message": "Your current quota is exhausted"
+      }
+    ],
+    [
+      400,
+      {
+        "error": {
+          "code": "accountoverdueerror"
+        }
+      }
+    ],
+    [
+      402,
+      "Billing is suspended"
+    ],
+    [
+      403,
+      "此账户额度已用完，请充值"
+    ]
+  ],
+  "X": [
+    [
+      200,
+      {
+        "data": [
+          {
+            "id": "gpt-5"
+          }
+        ],
+        "success": false,
+        "error": {
+          "code": "invalid_api_key"
+        }
+      }
+    ],
+    [
+      200,
+      {
+        "data": [
+          {
+            "id": null
+          }
+        ]
+      }
+    ],
+    [
+      200,
+      {
+        "data": [],
+        "models": [
+          {
+            "name": "gpt-5"
+          }
+        ]
+      }
+    ],
+    [
+      401,
+      {
+        "errors": [
+          "error",
+          {
+            "message": "API key expired"
+          }
+        ]
+      }
+    ],
+    [
+      200,
+      {
+        "data": [
+          {
+            "id": ""
+          }
+        ]
+      }
+    ],
+    [
+      200,
+      {
+        "error": {
+          "message": "Key is no longer valid"
+        }
+      }
+    ],
+    [
+      403,
+      "Your free daily quota exceeded; resets tomorrow"
+    ],
+    [
+      403,
+      "Monthly model quota exceeded"
+    ],
+    [
+      401,
+      "此 key 已暂停，请到控制台恢复"
+    ],
+    [
+      401,
+      "这把密钥已停用，请到控制台恢复"
+    ],
+    [
+      401,
+      "这把令牌已禁用，请到控制台恢复"
+    ],
+    [
+      401,
+      "令牌状态不可用"
+    ],
+    [
+      401,
+      "API Key 已被禁用，请到控制台恢复"
+    ]
+  ]
+}

@@ -115,7 +115,7 @@ class Reasons(unittest.TestCase):
                 (403, {"code": "INSUFFICIENT_BALANCE"}, "arrears"),
                 (401, {"code": "INVALID_API_KEY"}, "key_invalid")):
             self.assertEqual(self.why({MODELS: (code, body), SUB: (code, body)})[0], cause)
-        self.assertEqual(self.why({MODELS: (401, {"error": {"message": "revoked"}})})[1], "Key 已吊销")
+        self.assertEqual(self.why({MODELS: (401, {"error": {"message": "revoked"}})})[1], "这次没验证通过")
 
     def test_live_key_without_a_balance_api(self):
         ok = (200, {"data": [{"id": "gpt-x"}]})
@@ -127,7 +127,8 @@ class Reasons(unittest.TestCase):
         self.assertEqual((q["state"], q.get("cause")), ("unknown", None))
 
     def test_dead_key_marks_health_and_recovery_clears_it(self):
-        panel = Panel({MODELS: (401, {}), SUB: (401, {})})
+        said = (401, {"error": {"code": "invalid_api_key"}})
+        panel = Panel({MODELS: said, SUB: said})
         call = panel.call()
         call.timeline = True
         check(panel.row, call, ["quota"], None, lambda _: True)

@@ -376,10 +376,7 @@ enum Ago {
     static func text(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "从未" }
         let seconds = now.timeIntervalSince(date)
-        if seconds < 0 {
-            let days = Int((-seconds / 86_400).rounded(.up))
-            return days <= 1 ? "明天内" : "\(days) 天后"
-        }
+        if seconds < -300 { return "设备时间不一致" }
         if seconds < 90 { return "刚刚" }
         if seconds < 3600 { return "\(Int(seconds / 60)) 分钟前" }
         if seconds < 86_400 { return "\(Int(seconds / 3600)) 小时前" }
@@ -859,7 +856,7 @@ extension KeyItem {
     /// Official lines are trusted until the vendor refuses the key or the account is empty.
     var directState: DirectState {
         let answered = quota.isAvailable && !quota.stale  // a balance that reads proves the key
-        if !answered && (health.state == "error" || ["revoked", "group_revoked", "key_invalid"].contains(usable?.cause ?? "")) {
+        if !answered && (health.state == "error" || ["revoked", "paused", "paused_resume", "key_invalid"].contains(usable?.cause ?? "")) {
             return .dead
         }
         if quota.exhausted || !answered && ["arrears", "quota_used"].contains(usable?.cause ?? "") { return .topUp }
@@ -985,8 +982,10 @@ enum Simple {
         if item.isDirect && item.directState == .dead { return "key 失效，换一把" }
         if item.isDirect && item.directState == .topUp { return "欠费了，充值" }
         switch item.usable?.cause ?? "" {
-        case "revoked", "group_revoked", "key_invalid": return "key 失效，换一把"
-        case "arrears", "quota_used": return "欠费了，充值"
+        case "revoked", "key_invalid": return "key 失效，换一把"
+        case "group_revoked": return "分组权限受限"
+        case "arrears": return "欠费了，充值"
+        case "quota_used": return "可用额度不足"
         case "rate_limited", "timeout", "server", "network": return "等一会儿就好"
         case "region": return "这个地区用不了"
         case "upstream_broke": return "站点那边欠费，等一等"
@@ -1010,22 +1009,39 @@ enum Simple {
     }
 
     /// The model this key would be recommended for, or nil if it should not be.
-    private static func offer(_ item: KeyItem, _ want: Want) -> (model: String, tier: Int)? {
-        guard item.state.usable else { return nil }
+    /// What this key has of the wanted family, leaving out what is known to be failing.
+    static func wanted(_ item: KeyItem, _ want: Want) -> [String] {
         let held = item.stability?.models ?? []
-        func bad(_ name: String) -> Bool {
-            held.contains { $0.name == name && ["blocked", "flaky", "limited", "down"].contains($0.grade) }
+        let failed = Set((item.usable?.failed ?? []).map(\.name))
+        return item.onOffer.filter { name in
+            Standard.isChat(name) && want.matches(name) && !failed.contains(name)
+                && !held.contains { $0.name == name && ["blocked", "flaky", "limited", "down"].contains($0.grade) }
         }
+    }
+
+    /// True when all it has of the wanted family is old.
+    static func onlyOld(_ item: KeyItem, _ want: Want) -> Bool {
+        let names = wanted(item, want)
+        return !names.isEmpty && names.allSatisfy(Standard.isOld)
+    }
+
+    /// Why a row in a menu is not simply good to take.
+    static func note(_ item: KeyItem, _ want: Want) -> String? {
+        if item.state.tag == "待复查" { return item.state.why }
+        if !item.state.usable { return item.state.word }
+        return want != .all && onlyOld(item, want) ? "只有旧 " + want.title : nil
+    }
+
+    private static func offer(_ item: KeyItem, _ want: Want) -> (model: String, tier: Int)? {
+        let names = wanted(item, want)
+        // Its newest first, so the model named is never an old one while a current one is there.
+        let pick = names.first { Standard.era($0) == .current } ?? names.first { !Standard.isOld($0) } ?? names.first
         if item.isDirect {
             guard item.directState == .fine else { return nil }
             let money = item.quota.isAvailable && !item.quota.unlimited ? item.quota.remaining : nil
             if let money, money <= 0 { return nil }
-            var names = (item.usable?.models ?? []).map(\.name) + (item.usable?.history ?? []).map(\.name)
-            names += held.filter { $0.ok > 0 }.map(\.name)
-            if names.isEmpty { names = item.models }
-            // A vendor key proven by its model list alone has no model to name; it still serves "anything".
-            guard let model = names.first(where: { want.matches($0) && !bad($0) }) ?? (names.isEmpty && want == .all ? "" : nil)
-            else { return nil }
+            // A key proven only by its list has no model to name; it still serves "anything".
+            guard let model = pick ?? (item.onOffer.isEmpty && want == .all ? "" : nil) else { return nil }
             // A vendor's own service first; the aggregator ranks with good relays, its reach depends on region.
             let aggregator = item.hostText.hasSuffix("openrouter.ai")
             // Almost empty goes last: it may stop in the middle of a job.
@@ -1034,14 +1050,27 @@ enum Simple {
         }
         let light = verdict(item).light
         guard light != .red, item.usable?.ok == true else { return nil }
-        let names = (item.usable?.models ?? []).filter { want.matches($0.name) && !bad($0.name) }
-        guard let model = HomeBoard.representative(names, stability: item.stability)?.name else { return nil }
+        let usable = (item.usable?.models ?? []).filter { names.contains($0.name) && !Standard.isOld($0.name) }
+        guard let model = HomeBoard.representative(usable, stability: item.stability)?.name ?? pick else { return nil }
         return (model, light == .green ? 1 : 3)
     }
 
     /// Every key that works and serves what is wanted, best first. The home tile, its menu and the copy all use this.
     static func candidates(_ items: [KeyItem], want: Want) -> [KeyItem] {
-        items.filter { $0.isKey && !$0.missingURL }.compactMap { item -> (KeyItem, Int, Int, Int)? in
+        let keys = items.filter { $0.isKey && !$0.missingURL && !$0.isExtraCopy }
+        let found = ranked(keys.filter { $0.state.usable }, want: want)
+        // With a current model of that family to be had, a key that only has old ones is not offered.
+        let fresh = found.filter { !onlyOld($0, want) }
+        return fresh.isEmpty ? found : fresh
+    }
+
+    /// Only an explicit, current selection may promote a fallback to a copy target.
+    static func backups(_ items: [KeyItem], want: Want) -> [KeyItem] {
+        ranked(items.filter { $0.isKey && !$0.missingURL && !$0.isExtraCopy && $0.state.secondBest }, want: want)
+    }
+
+    private static func ranked(_ items: [KeyItem], want: Want) -> [KeyItem] {
+        items.compactMap { item -> (KeyItem, Int, Int, Int)? in
             guard let pick = offer(item, want) else { return nil }
             let speed = item.usable?.models.first { $0.name == pick.model }?.speed ?? 0
             return (item, pick.tier, item.stability?.rank ?? Steady.untested, speed)
@@ -1061,15 +1090,42 @@ enum Simple {
         return Array(candidates(items, want: want).filter { seen.insert($0.hostText).inserted }.prefix(limit))
     }
 
+    /// One line per site in the menu, the current site's being the current key itself, so its tick can't point elsewhere.
+    static func providerRows(_ picks: [KeyItem], current: KeyItem?) -> [KeyItem] {
+        picks.map { pick in pick.hostText == current?.hostText ? current ?? pick : pick }
+    }
+
     /// What the tile shows and copies: the picked key while it still qualifies, else the best one, else nothing.
     static func choice(_ items: [KeyItem], want: Want, picked: String) -> KeyItem? {
         let all = candidates(items, want: want)
         return all.first { $0.id == picked } ?? all.first
     }
 
-    /// Keys nobody has tried: listed apart, to open and look at, never to copy from the tile.
-    static func untried(_ items: [KeyItem]) -> [KeyItem] {
-        items.filter { $0.isKey && !$0.missingURL && $0.state.kind == .unverified }
+    /// A missing copy target with alternatives means "ask to switch", never silently replace a rejected key.
+    static func interrupted(_ items: [KeyItem], want: Want, picked: String, held: String) -> KeyItem? {
+        let id = picked.isEmpty ? held : picked
+        guard let old = items.first(where: { $0.id == id }), !old.state.usable,
+              old.state.tag != "过期", old.lastTry != nil || old.state.broken || old.state.kind == .limited,
+              candidates(items, want: want).contains(where: { $0.id != id && $0.state.usable }) else { return nil }
+        return old
+    }
+
+    static func shown(_ items: [KeyItem], want: Want, picked: String, held: String, backup: String = "") -> KeyItem? {
+        if candidates(items, want: want).isEmpty {
+            guard !backup.isEmpty else { return nil }
+            return backups(items, want: want).first { $0.id == backup }
+        }
+        if interrupted(items, want: want, picked: picked, held: held) != nil { return nil }
+        if let now = items.first(where: { $0.id == held }), !now.state.broken, picked.isEmpty || picked == held,
+           want == .all || !wanted(now, want).isEmpty || now.state.tag == "过期" { return now }
+        return choice(items, want: want, picked: picked)
+    }
+
+    static func untried(_ items: [KeyItem]) -> (stale: [KeyItem], never: [KeyItem], missed: [KeyItem]) {
+        let open = items.filter { $0.isKey && !$0.missingURL && !$0.isExtraCopy && $0.state.kind == .unverified }
+        return (open.filter { $0.state.tag == "过期" },
+                open.filter { $0.state.tag != "过期" && $0.state.tag != "没验证通过" },
+                open.filter { $0.state.tag == "没验证通过" })
     }
 
     /// Other keys of the same site that can be taken instead, proven ones first. A key that failed is left out.
@@ -1180,11 +1236,439 @@ enum Money {
     }
 }
 
+/// What one free read may conclude: the same lists and the same order as `read_verdict` on the Mac.
+/// Both are held to `mac-vault/tests/verdicts.json`.
+enum ReadVerdict {
+    enum Kind: String, Decodable { case ok, empty, dead, paused, arrears, limited, unconfirmed }
+    struct Read: Equatable { var kind: Kind; var why: String }
+    struct Rule: Decodable { let kind: Kind; let why: String; let codes: Set<String>; let match: String; let title: String? }
+    struct Rules: Decodable {
+        let fields, codes, success, good, account, negative: [String]
+        let resume, noResume, deny, conflict, punctuation, otherUse, modelObject, referent, metadata, universal: String
+        let neutralTails: [String]
+        let rules, scopes: [Rule]
+    }
+    // Generated by mac-vault/tests/sync_verdicts.py. Never edit the JSON here.
+    static let rawRules = ##"{"fields":["message","msg","detail","error_msg","error_description","status_msg","reason","error","description","details","error_message","messages","title"],"codes":["code","type","reason","status","status_code","error_code"],"success":["success","ok","isValid","valid","is_valid","authenticated"],"good":["success","ok","200","0","true"],"account":["usage"],"resume":"(?:请|可以|可|你能|您能)(?:自行|自己)?(?:登录|前往|到|在)?(?:站点)?(?:控制台|后台)(?:手动|重新)?(?:恢复|启用|激活)|\\b(?:you (?:can|may)|please) (?:reactivate|resume|re-?enable)\\b.{0,48}\\b(?:console|dashboard)\\b","rules":[{"kind":"unconfirmed","why":"site_error","codes":["500","502","503","504","server_error","service_unavailable"],"match":"maintenance|维护|升级中|正在升级|过载|繁忙|overload|service (?:is )?(?:busy|temporarily unavailable|unavailable|not available)|gateway|upstream|上游|proxy timeout|暂停服务|temporarily unavailable"},{"kind":"unconfirmed","why":"queued_out","codes":["429","rate_limit_exceeded","rate_limit_error","1302","1305"],"match":"rate[ _]limit|too many requests|限流|过于频繁|访问量过大"},{"kind":"limited","why":"quota_daily","codes":["daily_quota_exceeded","daily_limit_exceeded"],"match":"(?:daily|per day|today|今日|每天|当日|每日|今天|免费日).{0,18}(?:次数|额度|quota|limit|requests)|(?:次数|额度).{0,8}(?:当日|今日)|(?:per.day|daily).{0,12}(?:exhausted|exceeded)"},{"kind":"limited","why":"quota_model","codes":["model_quota_exceeded","model_quota_exhausted"],"match":"(?:model|模型).{0,14}(?:quota|额度|次数|限额)"},{"kind":"limited","why":"source","codes":["ip_not_allowed","unsupported_country","unsupported_country_region_territory","ip_restricted","region_disabled"],"match":"(?<![a-z])ip(?![a-z])|白名单|whitelist|country|region|territory|origin|来源|地区|区域|国家|风控|risk control|waf|cloudflare|captcha|unusual activity|来源地址|出口地址|allowlist|geographical|(?:请求|访问)来源|来源地|所在区域|(?:not allowed|denied) from (?:this |your )?location"},{"kind":"limited","why":"group","codes":["group_not_allowed","group_disabled","project_not_found","project_disabled","organization_disabled","account_disabled","account_suspended","permission_denied"],"match":"分组|项目|组织|权限策略|访问策略|账户.{0,5}(?:禁用|停用|暂停)|账号.{0,5}(?:禁用|停用|暂停)|\\b(?:group|project|organi[sz]ation|audience)\\b|account (?:has been |is )?(?:disabled|suspended)|access policy|permission to access this resource|账户权限|组织策略|(?:account|organization) (?:was |has been |is )?(?:deactivated|paused|locked)|用户组|工作区|workspace|tenant|租户|组织权限|账号(?:被|已被)?冻结"},{"kind":"limited","why":"model","codes":["model_not_allowed","model_access_denied","model_not_found","model_disabled","model_not_available"],"match":"(?:model(?: id)?|模型(?: id)?|渠道).{0,16}(?:invalid|disabled|revoked|not found|denied|权限|未开通|不允许|撤回|停用|禁用|暂停|不存在|错误|错了|无效)|(?:access|permission|权限).{0,15}(?:模型|model)|model is invalid|model.{0,8}(?:not allowed|not available|unavailable|suspended)|模型.{0,8}(?:无权限|下架|受限)|(?:(?:key|token) (?:is )?(?:invalid|denied|disabled|revoked|unavailable)|invalid (?:api[ _-]?)?(?:key|token)|access denied) (?:for|on|to) (?:the |this |selected ){0,2}model\\b|(?:不能|无权|不允许)(?:访问|调用|使用)(?:该|此|当前)?模型|\\b(?:model|channel)(?: (?:access|permission|permissions|id|availability))?(?: (?:for|bound to|linked to) (?:your |the |this )?(?:api[ -]?)?(?:key|token))? (?:has been |was |is )?(?:disabled|suspended|revoked|not found|not allowed|denied|unavailable|disallowed|deactivated)\\b|(?:模型|渠道)(?:访问权限|使用权限|权限)?(?:已经|已|被|已被)?(?:回收|取消|删除|收回|撤销)|(?:for|on|to) (?:access to )?(?:this |the |selected |requested )?(?:model|channel)\\b.{0,10}\\bonly\\b"},{"kind":"limited","why":"quota_used","codes":["insufficient_quota","insufficient_user_quota","api_key_quota_exhausted","quota_exceeded"],"match":"quota (?:is )?(?:exhausted|exceeded)|tokens are used up|(?:额度|限额|次数)(?:已)?(?:不足|用尽|耗尽|用完)"},{"kind":"arrears","why":"arrears","codes":["insufficient_balance","arrearage","accountoverdueerror","1113","billing_error","insufficient_credits"],"match":"insufficient[ _](?:account )?(?:balance|credits?)|not enough credits?|credit balance (?:is )?(?:too low|exhausted)|余额(?:已)?(?:不足|耗尽|用尽|用完)|欠费|arrearage|overdue|past due|payment required|billing is suspended"},{"kind":"paused","why":"paused","codes":["api_key_disabled","api_key_suspended","api_key_paused","key_disabled","key_suspended","token_disabled","token_suspended","api_key_deactivated","key_paused","token_paused","token_deactivated"],"match":"(?:(?<![a-z0-9_])(?:(?:x[-_ ])?api[ _-]?)?key(?![a-z0-9_])|(?<![a-z0-9_])(?:access[ _-])?token(?![a-z0-9_])|密钥|令牌|钥匙)(?:\\s*[:：]?\\s*[(（]?(?:尾号\\s*[a-z0-9_-]{4}|[*•…]+[a-z0-9_-]*|sk-[a-z0-9_-]+|([a-z0-9_-]*[0-9][a-z0-9_-]*))[)）]?)?\\s*(?:(?:in the request |provided )?(?:is |was |has (?:been )?|已(?:经)?(?:被)?|被)?\\s*)(?:禁用|停用了|(?:暂时)?停用|被封禁|暂停|冻结|(?:disabled|deactivated|suspended|paused|frozen)\\b)|(?:密钥|令牌|钥匙)状态(?:为|是|[:：])(?:已)?(?:禁用|停用|暂停)"},{"kind":"dead","why":"key_invalid","codes":["invalid_api_key","invalidapikey","api_key_invalid","api_key_expired","api_key_revoked","api_key_deleted","api_key_not_found","invalid_token","token_expired","expired_token","key_revoked","token_revoked","token_deleted","2049","key_expired","key_deleted","key_invalid","api_key_not_valid"],"match":"(?:(?<![a-z0-9_])(?:(?:x[-_ ])?api[ _-]?)?key(?![a-z0-9_])|(?<![a-z0-9_])(?:access[ _-])?token(?![a-z0-9_])|密钥|令牌|钥匙)(?:\\s*[:：]?\\s*[(（]?(?:尾号\\s*[a-z0-9_-]{4}|[*•…]+[a-z0-9_-]*|sk-[a-z0-9_-]+|([a-z0-9_-]*[0-9][a-z0-9_-]*))[)）]?)?\\s*(?:(?:in the request |provided )?(?:is |was |has (?:been )?|已(?:经)?(?:被)?|被)?\\s*)(?:永久撤销|无效|失效|不正确|错误|过期|撤销|撤消|吊销|作废|不存在|删除|(?:no longer valid|invalid|incorrect|not valid|expired|deleted|revoked|not found|does not exist)\\b)|(?:\\b(?:invalid|incorrect|expired|revoked|no such)[ _-]+|无效的?\\s*(?:api\\s*)?)(?:(?<![a-z0-9_])(?:(?:x[-_ ])?api[ _-]?)?key(?![a-z0-9_])|(?<![a-z0-9_])(?:access[ _-])?token(?![a-z0-9_])|密钥|令牌|钥匙)(?!\\s*(?:count|limit|budget|usage|number|length|type|format))|invalid_api_key|凭据(?:已|已经)(?:失效|作废|撤销)"}],"negative":["failed","failure","has_error"],"scopes":[{"kind":"limited","why":"scope_catalog","title":"列出模型的权限受限","codes":["models_list_denied","list_models_forbidden"],"match":"\\b(?:list(?:ing)? (?:the )?models|model(?:s)? (?:list|catalog(?:ue)?|endpoint)|models?\\.list)\\b|/models\\b|(?:获取|读取|列出|列举|查看)模型|模型(?:列表|目录)"},{"kind":"limited","why":"scope_image","title":"图像生成功能受限","codes":["image_generation_disabled"],"match":"\\b(?:image generation|images? endpoint|generat(?:e|ing) images?)\\b|/images/generations\\b|(?:图片|图像|绘图|画图|文生图)(?:生成|功能|接口)|生成(?:图片|图像)"},{"kind":"limited","why":"scope_write","title":"写入操作受限","codes":[],"match":"写入时|执行写入|写入操作|\\b(?:for writes?|when writing)\\b"},{"kind":"limited","why":"scope_post","title":"POST 请求受限","codes":[],"match":"\\b(?:on|for|using) post\\b"},{"kind":"limited","why":"scope_audio","title":"音频功能受限","codes":[],"match":"访问音频|音频转写|\\b(?:in|on|for) (?:the )?audio (?:mode|service)\\b"},{"kind":"limited","why":"scope_query","title":"查询操作受限","codes":[],"match":"查询时|执行查询|查询操作|\\bon get\\b"},{"kind":"limited","why":"scope_endpoint","title":"当前接口受限","codes":["endpoint_not_allowed","endpoint_disabled"],"match":"\\b(?:endpoints?|routes?|(?:this|requested) api(?![ _-]?(?:key|token))|api method)\\b|(?:for |on |to |调用|访问|针对|仅限)(?:get |post )?/[\\w/-]+|接口|端点|路由|(?:get|post|put|patch|delete) /[\\w/-]+|/[a-z0-9._-]+/[\\w./-]+|\\bapi version\\b"},{"kind":"limited","why":"scope_permission","title":"当前授权范围或权限不足","codes":["insufficient_scope","missing_scope","invalid_scope","insufficient_permissions","missing_permissions"],"match":"\\b(?:scopes?|permissions?)\\b|授权范围|权限范围|缺少.{0,12}权限|(?:访问|操作|读写|读取|写入)权限|(?:无|没有|不足的|不具备)(?:相关|相应|此|该|所需)权限|\\b(?:roles?|privileges?|read[ -]?only|write access|read access|access required)\\b|只读|角色|需要.{0,10}权限"},{"kind":"limited","why":"scope_operation","title":"当前操作或资源受限","codes":["operation_not_permitted","resource_access_denied"],"match":"\\b(?:operations?|actions?|resources?|methods?|tasks?)\\b|操作|资源|请求方法"},{"kind":"limited","why":"scope_feature","title":"当前功能受限","codes":["feature_disabled"],"match":"\\b(?:features?|capabilit(?:y|ies)|embeddings?|chat completions?|audio transcription|fine[ -]tuning|file uploads?)\\b|功能|语音转写|文件上传|向量化|对话补全|\\b(?:for|on|to) (?:the |this )?(?:chat|image editing|search|audio|video|streaming|completions|batch|inference|downloads?)\\b|(?:已禁用|已停用|暂停了?)(?:聊天|对话|搜索|视频|流式输出|批处理|推理|下载)|语音识别|语音合成|音频转码|文件下载|联网搜索|流式输出|\\b(?:tts|streaming|text-to-speech|audio api|image api)\\b"}],"deny":"invalid|disabled|suspended|revoked|not valid|expired|paused|deactivated|forbidden|denied|not (?:allowed|authorized|permitted)|missing|insufficient|no permission|cannot|not enabled|restricted|不可用|失效|无效|禁用|暂停|停用|不允许|无权|未授权|未开通|拒绝|受限|缺少|不足|没有权限|撤销|过期","conflict":"\\b(?:globally|entire (?:api )?key|all (?:endpoints|operations|scopes|requests))\\b|整把|全局|所有(?:接口|操作|功能)|\\bendpoint (?:is )?disabled\\b","noResume":"不|无法|未能|禁止|仅限|管理员|联系支持|客服|无权|勿|没有|难以|\\b(?:no|not|never|only|cannot|admin(?:istrator)?s?|support|unable|can['’]t|mustn['’]t|don['’]t)\\b|未开放|不得|仅.{0,6}(?:站长|所有者|运维)|\\b(?:restricted to|disabled recovery|prohibited|forbidden)\\b","punctuation":"[\\s.,，。:：;；!?！？、…'\"“”‘’()（）\\[\\]{}]+","neutralTails":["(?:for|across) all (?:requests|services|endpoints)","permanently|until further notice|by (?:its|your|the) (?:administrator|owner)(?: today)?","or expired|provided(?: sk-[a-z0-9_-]+)?","(?:please )?(?:contact support|generate another one|rotate it|renew the api key|pass a valid api key)","(?:it may be reactivated|(?:please |you can(?:not)? |only (?:an administrator can|administrators may) )(?:resume|reactivate|re-enable) it in the (?:dashboard|console)(?: only after support approval)?)","(?:请|需|必须)?(?:重新创建|重新生成|换一把|换新|更换|联系管理员)|不能继续使用|所有接口均不可用|请重新申请|请联系平台","(?:使用 ?)?(?:(?:您|你|用户|仅管理员|只有管理员)?(?:请勿|请|暂时无法|无法|不可以|不能|不可|禁止|可以|可)(?:自行)?(?:到|在)?(?:控制台|后台)?(?:重新)?(?:恢复|启用)(?:使用)?(?: 无法自行恢复)?)?"],"otherUse":"其他|其它|其余|不受影响|仍(?:然)?可|照常|只读|(?:仅|只)(?!有?管理员)|\\bread[ -]?only\\b|\\bonly\\b(?! (?:an administrator|administrators|after support approval))|\\bfor\\s+(?!all (?:requests|services|endpoints)\\b)|\\b(?:other|still|remains?)\\b.{0,30}\\b(?:valid|available|enabled|works?|unaffected|usable)\\b|(?:requires?|missing|insufficient).{0,48}\\b(?:access|permissions?|roles?|scopes?|privileges?)\\b|(?:仅限|限定|仅对|针对|在此|在该|对于|仅在)|\\b(?:when|while|within|except|restricted to|limited to)\\b|(?:另|其他|其它).{0,12}(?:可|正常)|(?:可用|正常|不受影响)的|(?:接口|功能|模型|路径)受限|(?:读写|写入|读取)权限|(?:\\b(?:read|write) access\\b)|\\b(?:requires?|needs?)\\b.{0,32}\\b(?:authorization|permissions?|roles?|scopes?|access)\\b","modelObject":"模型|系列|\\bmodels?\\b|(?:^|\\s)[a-z][a-z0-9._-]*[-_.][a-z0-9._-]*[0-9][a-z0-9._-]*(?:\\s|$)","universal":"(?:for|across) all (?:requests|services|endpoints)\\b|所有接口均不可用","referent":"(?:(?:authentication fails?|认证失败)(?: |$))?(?:(?:this|your|the(?: supplied| provided)?|此|这把|该|本|您的|你的|您提供的|您使用的)(?: |$))?(?:api)?","metadata":"(?<![\\w/-])(?:(?:http(?: status)?[ :：]*)?[45]\\d{2}|request[ _-]?id[ :：]+[a-z0-9_-]{4,80})(?![\\w/-])","neutralReasons":["所有请求、服务或端点：全称，不限定部分请求。","时长或执行停用的人：没有缩小适用对象。","过期或所提供的钥匙：另一种整把拒绝或同一凭据的指称。","联系支持或换发：只说明后续行动。","恢复方式及其审批条件：只限制恢复，不表示仍有可用用途。","换发、全局不可用或联系管理员；请重新申请是换发提示，请联系平台是求助提示。","暂停使用、是否能恢复及操作人：只影响恢复提示。"]}"##
+    static let config = try! JSONDecoder().decode(Rules.self, from: Data(rawRules.utf8))
+    static let patterns = config.rules.map { ($0, try! NSRegularExpression(pattern: $0.match)) }
+
+    static let scopes = config.scopes.map { ($0, try! NSRegularExpression(pattern: $0.match)) }
+    static let scopeTitles = Dictionary(uniqueKeysWithValues: config.scopes.map { ($0.why, $0.title!) })
+
+    static let punctuation = try! NSRegularExpression(pattern: config.punctuation)
+    static let neutral = try! NSRegularExpression(pattern: "^(?:" + config.neutralTails.joined(separator: "|") + ")$")
+    static let otherUse = try! NSRegularExpression(pattern: config.otherUse)
+    static let referent = try! NSRegularExpression(pattern: "^(?:" + config.referent + ")$")
+    static let metadata = try! NSRegularExpression(pattern: config.metadata)
+    static let modelObject = try! NSRegularExpression(pattern: config.modelObject)
+
+    static func withoutMetadata(_ word: String) -> String {
+        metadata.stringByReplacingMatches(in: word, range: NSRange(word.startIndex..., in: word), withTemplate: " ")
+    }
+
+    // Every fragment must be accounted for, including other fields and the subject's prefix.
+    static func wholeKey(_ words: [String], _ predicate: NSRegularExpression) -> Bool {
+        func clean(_ fragment: String) -> String {
+            let s = withoutMetadata(fragment)
+            return punctuation.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s),
+                                                         withTemplate: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        var seen = false
+        for word in words {
+            let range = NSRange(word.startIndex..., in: word)
+            if otherUse.firstMatch(in: word, range: range) != nil { return false }
+            let hit = predicate.firstMatch(in: word, range: range)
+            if let hit {
+                // Group 1 is an ambiguous bare identifier, not a known credential suffix.
+                guard !seen, hit.range(at: 1).location == NSNotFound else { return false }
+                let prefix = clean((word as NSString).substring(to: hit.range.location))
+                guard referent.firstMatch(in: prefix, range: NSRange(prefix.startIndex..., in: prefix)) != nil else { return false }
+                seen = true
+            }
+            let rest = clean(hit.map { (word as NSString).substring(from: NSMaxRange($0.range)) } ?? word)
+            if !rest.isEmpty && !(hit == nil && rest == "error") && neutral.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)) == nil { return false }
+        }
+        return seen
+    }
+
+    static func said(_ document: [String: Any]) -> ([String], Set<String>, Bool) {
+        var words: [String] = [], codes: Set<String> = [], bad = false
+        func string(_ x: Any?) -> String? {
+            if let n = x as? NSNumber {
+                return CFGetTypeID(n) == CFBooleanGetTypeID() ? String(n.boolValue) : n.stringValue
+            }
+            return (x as? String)?.lowercased()
+        }
+        func visit(_ x: Any, _ depth: Int) {
+            guard depth <= 12 else { bad = true; words.append("<truncated>"); return }
+            if let entries = x as? [Any] {
+                for entry in entries { visit(entry, depth + 1) }
+                return
+            }
+            if let text = x as? String { words.append(text.lowercased()) }
+            guard let d = x as? [String: Any] else { return }
+            words += config.fields.compactMap { (d[$0] as? String)?.lowercased() }
+            codes.formUnion(config.codes.compactMap { string(d[$0]) })
+            for key in ["code", "status", "status_code", "error_code"] + config.success {
+                guard let v = d[key], !(v is NSNull) else { continue }
+                let allowed = config.success.contains(key) ? ["true","ok","success","200"] : config.good
+                if !allowed.contains(string(v) ?? "") { bad = true }
+            }
+            if config.negative.contains(where: { ["true","1","yes"].contains(string(d[$0]) ?? "") }) { bad = true }
+            for key in ["error", "error_msg", "errors", "error_description"] {
+                guard let v = d[key], !(v is NSNull) else { continue }
+                if (v as? [Any])?.isEmpty == true || (v as? [String: Any])?.isEmpty == true ||
+                    (v as? String) == "" || (v as? NSNumber)?.doubleValue == 0 { continue }
+                bad = true
+            }
+            for k in ["data", "base_resp"] {
+                if let inner = d[k] as? [String: Any] { visit(inner, depth + 1) }
+            }
+            for key in config.fields {
+                if let inner = d[key], inner is [String: Any] || inner is [Any] { visit(inner, depth + 1) }
+            }
+            if let entries = d["errors"] { visit(entries, depth + 1) }
+        }
+        visit(document, 0)
+        return (words, codes, bad)
+    }
+
+    static func rows(_ d: [String: Any]) -> [[Any]] {
+        ["data", "models"].compactMap { d[$0] as? [Any] }
+    }
+    static func names(_ d: [String: Any]) -> [String] {
+        (rows(d).first { !$0.isEmpty } ?? []).compactMap { raw -> String? in
+            guard let row = raw as? [String: Any] else { return nil }
+            for k in ["id", "name"] {
+                if let value = (row[k] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty { return value }
+            }
+            return nil
+        }
+    }
+    static func read(_ status: Int, _ document: [String: Any], account: Bool = false) -> Read {
+        func none(_ why: String) -> Read { Read(kind: .unconfirmed, why: why) }
+        if status == 0 { return none("unreachable") }
+        if [408,502,503,504].contains(status) { return none("temporary") }
+        if status >= 500 { return none("site_error") }
+        if status == 429 { return none("queued_out") }
+        let (words, codes, bad) = said(document)
+        func mentions(_ regex: String) -> Bool {
+            words.contains { $0.range(of: regex, options: .regularExpression) != nil }
+        }
+        func scoped(_ fatal: Bool) -> Read? {
+            let denied = fatal || mentions(config.deny)
+            for (scope, pattern) in scopes {
+                func matches(_ text: String) -> Bool {
+                    pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+                }
+                guard !codes.isDisjoint(with: scope.codes) || (denied && words.contains(where: matches)) else { continue }
+                if mentions(config.conflict) { return none("unconfirmed") }
+                for (rule, _) in patterns where rule.kind == .dead || rule.kind == .paused {
+                    if !codes.isDisjoint(with: rule.codes) { return none("unconfirmed") }
+                }
+                return Read(kind: .limited, why: scope.why)
+            }
+            return nil
+        }
+        for structured in [true, false] {
+            for (r, pattern) in patterns {
+                let hit = structured ? !codes.isDisjoint(with: r.codes) : words.contains {
+                    pattern.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil
+                }
+                if hit {
+                    let fatal = r.kind == .paused || r.kind == .dead
+                    let byText = fatal && !structured
+                    let whole = byText && wholeKey(words, pattern)
+                    if fatal || r.why == "group" || r.why == "model" {
+                        if let restriction = scoped(fatal),
+                           !(whole && codes.isEmpty && mentions(config.universal)) {
+                            return restriction
+                        }
+                        if byText && !whole {
+                            if words.contains(where: { word in
+                                let text = withoutMetadata(word)
+                                return modelObject.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+                            }) { return Read(kind: .limited, why: "model") }
+                            return none("unconfirmed")
+                        }
+                    }
+                    let resume = r.kind == .paused && mentions(config.resume) && !mentions(config.noResume)
+                    return Read(kind: r.kind, why: resume ? "paused_resume" : r.why)
+                }
+            }
+        }
+        if let restriction = scoped(false) { return restriction }
+        guard status == 200, !bad else { return none(document.isEmpty ? "gateway" : "unconfirmed") }
+        if account {
+            if let data = document["data"] as? [String: Any], config.account.contains(where: {
+                guard let n = data[$0] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+                return n.doubleValue >= 0 && n.doubleValue < 1e18
+            }) { return Read(kind: .ok, why: "") }
+        } else {
+            if !names(document).isEmpty { return Read(kind: .ok, why: "") }
+            let lists = rows(document)
+            if !lists.isEmpty && lists.allSatisfy({ $0.isEmpty }) { return Read(kind: .empty, why: "no_list") }
+        }
+        return none("unconfirmed")
+    }
+}
+
+/// Vendors known for a free tier that lasts: with no sign either way, the owner is asked which this account is.
+/// Edit the list here.
+enum FreeTier {
+    static let vendors = ["bigmodel.cn", "z.ai", "openrouter.ai", "siliconflow.cn", "siliconflow.com"]
+    static func known(_ host: String) -> Bool { vendors.contains { host == $0 || host.hasSuffix("." + $0) } }
+}
+
+/// What a green light means, all in one place.
+enum Standard {
+    /// The Mac reads every key again every half hour; this long without a good read and green is withdrawn.
+    static let verifiedFor: TimeInterval = 2 * 3600
+    /// How long a relay's real answer keeps counting. Free reads cannot show that a relay still answers.
+    static let answeredFor: TimeInterval = 7 * 86400
+    /// A record dated further ahead than this is not evidence of anything.
+    static let skew: TimeInterval = 300
+
+    /// One instant for a whole screen, moved on by the App; nil means the real clock.
+    nonisolated(unsafe) static var clock: Date?
+    /// Set while the backend is out of reach: its items keep the standing they had when last read.
+    nonisolated(unsafe) static var frozen: Date?
+    static func time(phoneOwn: Bool) -> Date { (phoneOwn ? nil : frozen) ?? clock ?? Date() }
+    /// When the rows on screen were last put in order; colours change after it, places do not.
+    nonisolated(unsafe) static var sortedAt: Date?
+    static func sortTime(phoneOwn: Bool) -> Date { sortedAt ?? time(phoneOwn: phoneOwn) }
+    /// The real time, for "how long ago": freezing holds colours, never the clock in the words.
+    static var now: Date { clock ?? Date() }
+
+    /// The oldest version of each family still counted as current: today's main generation and the one before.
+    static let oldest: [(family: String, major: Int, minor: Int, pattern: String)] = [
+        ("Claude", 4, 5, #"^claude-(?:[a-z]+-)?(\d{1,2})(?:[-.](\d{1,2})(?![0-9]))?"#),
+        ("GPT", 5, 0, #"^gpt-(\d{1,2})(?:\.(\d{1,2}))?"#),
+        ("Gemini", 3, 0, #"^gemini-(\d{1,2})(?:\.(\d{1,2}))?"#),
+        ("DeepSeek", 3, 2, #"^deepseek-v(\d{1,2})(?:[.-](\d{1,2})(?![0-9]))?"#),
+        ("GLM", 4, 7, #"^glm-(\d{1,2})(?:[.-](\d{1,2})(?![0-9]))?"#),
+        ("Qwen", 3, 5, #"^qwen-?(\d{1,2})(?:\.(\d{1,2}))?(?![0-9])"#),
+        ("Kimi", 2, 5, #"^kimi-k(\d{1,2})(?:\.(\d{1,2}))?"#),
+        ("豆包", 2, 0, #"^doubao(?:-seed)?-(\d)[-.](\d)(?![0-9])"#),
+        ("MiniMax", 2, 5, #"^minimax-m(\d{1,2})(?:\.(\d{1,2}))?"#),
+        ("Grok", 4, 0, #"^grok-(\d{1,2})(?:\.(\d{1,2}))?"#),
+        ("混元", 3, 0, #"^hy(\d{1,2})"#),
+        ("Step", 3, 5, #"^step-(\d{1,2})(?:\.(\d{1,2}))?"#),
+    ]
+    /// Old names that carry no version number.
+    static let retired = ["o1", "o3", "o4", "moonshot-v1", "claude-instant", "glm-z1"]
+
+    /// Four answers: "unknown" is not held against a key, and is never called new either.
+    enum Era: Equatable { case current, old, unknown, notChat }
+
+    /// One spelling for a model: no vendor prefix, route suffix or release date.
+    static func plain(_ name: String) -> String {
+        var n = name.lowercased().split(separator: "/").last.map(String.init) ?? ""
+        n = n.split(separator: ":").first.map(String.init) ?? n
+        for (pattern, with) in [(#"^chatgpt-"#, "gpt-"), (#"^(gpt|claude|glm|gemini)(\d)"#, "$1-$2"),
+                                (#"-(\d{8}|\d{4}-\d{2}-\d{2}|\d{6}|\d{4})$"#, "")] {
+            n = n.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
+        }
+        return n
+    }
+
+    /// Pictures, sound, video and vectors are not what a key is taken for.
+    private static let otherUses = "audio|embed|bge|image|tts|asr|whisper|moderation|realtime|video|transcri|rerank|cogview|cogvideo|cosyvoice|sensevoice|paraformer|wanx|wan2|flux|diffusion|sdxl|kolors|vidu|kling|hailuo|seedance|seedream|seed3d|hitem3d|happyhorse|dreamina|ocr|speech|music|banana|sora|veo-|dall"
+
+    static func isChat(_ name: String) -> Bool {
+        name.range(of: otherUses, options: [.regularExpression, .caseInsensitive]) == nil
+    }
+
+    static func era(_ name: String) -> Era {
+        guard isChat(name) else { return .notChat }
+        let n = plain(name)
+        if retired.contains(where: { n == $0 || n.hasPrefix($0 + "-") }) { return .old }
+        // A bare size where a version belongs is the first generation: "qwen-32b-chat".
+        if n.range(of: #"^qwen-?\d+(\.\d+)?b(-|$)"#, options: .regularExpression) != nil { return .old }
+        for rule in oldest {
+            guard let regex = try? NSRegularExpression(pattern: rule.pattern),
+                  let match = regex.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)) else { continue }
+            func part(_ i: Int) -> Int? {
+                i < match.numberOfRanges ? Range(match.range(at: i), in: n).flatMap { Int(n[$0]) } : nil
+            }
+            guard let major = part(1) else { break }
+            return (major, part(2) ?? 0) < (rule.major, rule.minor) ? .old : .current
+        }
+        return .unknown
+    }
+
+    static func isOld(_ name: String) -> Bool { era(name) == .old }
+
+    /// The names, when every chat model among them is old; empty otherwise.
+    static func onlyOld(_ names: [String]) -> [String] {
+        let chat = names.filter(isChat)
+        return !chat.isEmpty && chat.allSatisfy(isOld) ? chat : []
+    }
+
+    static func few(_ names: [String]) -> String {
+        names.prefix(3).joined(separator: "、") + (names.count > 3 ? " 等 \(names.count) 个" : "")
+    }
+}
+
+extension KeyItem {
+    /// A recorded time, unless it lies in the future.
+    private func real(_ date: Date?, _ now: Date) -> Date? {
+        date.flatMap { $0 <= now.addingTimeInterval(Standard.skew) ? $0 : nil }
+    }
+
+    /// The last time the site was seen to take this key, by any read or request.
+    func verifiedAt(now: Date) -> Date? {
+        if let attempt = lastTry, attempt.misses > 0 || attempt.proof != nil {
+            return real(attempt.proof, now)
+        }
+        var seen: [Date?] = []
+        if let alive, alive.ok { seen.append(alive.at) }
+        if let usable, usable.ok { seen.append(usable.at) }
+        // A management token reads the balance without the key, so it proves nothing about the key.
+        if !hasBalanceToken, !isRouter, quota.isAvailable { seen.append(quota.lastSuccessAt ?? quota.checkedAt) }
+        if health.state == "ok" { seen.append(health.checkedAt) }
+        return seen.compactMap { real($0, now) }.max()
+    }
+    var verifiedAt: Date? { verifiedAt(now: Standard.time(phoneOwn: isPhoneOwn)) }
+
+    /// Every chat model that has answered and is still listed, with when it last did.
+    func answers(now: Date) -> [(name: String, at: Date)] {
+        let listed = Set(models)
+        var latest: [String: Date] = [:]
+        let written = (usable?.models ?? []).map { ($0.name, $0.at) }
+            + (stability?.models ?? []).filter { $0.ok > 0 }.map { ($0.name, $0.at) }
+        for (name, text) in written where (listed.isEmpty || listed.contains(name)) && Standard.isChat(name) {
+            guard let at = real(Wire.date(text), now) else { continue }
+            latest[name] = max(at, latest[name] ?? .distantPast)
+        }
+        return latest.map { (name: $0.key, at: $0.value) }.sorted { ($1.at, $0.name) < ($0.at, $1.name) }
+    }
+
+    /// Those that answered within the week: each model has its own seven days.
+    func fresh(now: Date) -> [String] {
+        answers(now: now).filter { now.timeIntervalSince($0.at) <= Standard.answeredFor }.map(\.name)
+    }
+
+    /// What answered a real request and is still offered. History says what was used, not what there is.
+    var proven: [String] { answers(now: Standard.time(phoneOwn: isPhoneOwn)).map(\.name) }
+
+    /// The models that can be taken today: a vendor's list, or what answered on a relay within the week.
+    var onOffer: [String] { isDirect && !models.isEmpty ? models : fresh(now: Standard.time(phoneOwn: isPhoneOwn)) }
+
+    /// The last real answer from a model that is still offered.
+    func answeredAt(now: Date) -> Date? { answers(now: now).first?.at }
+    var answeredAt: Date? { answeredAt(now: Standard.time(phoneOwn: isPhoneOwn)) }
+
+    /// The last successful read of the model list.
+    var listReadAt: Date? { catalog?.lastSuccessAt ?? (alive?.ok == true ? alive?.at : nil) }
+    /// The newest try got no list, so what is shown is from an earlier one.
+    var listMissed: Bool {
+        if let lastTry, ["no_list", "unreachable", "temporary", "site_error", "queued_out", "access", "gateway", "unconfirmed"].contains(lastTry.result) { return true }
+        guard let tried = catalog?.lastAttemptAt else { return false }
+        return catalog?.lastSuccessAt.map { $0 < tried } ?? true
+    }
+
+    /// What was seen, when and by what means: a confirmed key, an updated list and a conversation are three things.
+    var verifiedText: String {
+        let now = Standard.now
+        let recorded = [alive?.at, catalog?.lastSuccessAt, quota.lastSuccessAt ?? quota.checkedAt, usable?.at, health.checkedAt]
+        if recorded.contains(where: { ($0 ?? .distantPast) > now.addingTimeInterval(Standard.skew) }) { return "设备时间不一致" }
+        if let alive, !alive.ok { return Ago.text(alive.at, now: now) + "被拒" }
+        var parts: [String] = []
+        if let at = alive?.at { parts.append(Ago.text(at, now: now) + "确认钥匙") }
+        if let at = catalog?.lastSuccessAt, alive?.at.map({ abs($0.timeIntervalSince(at)) > 60 }) ?? true {
+            parts.append(Ago.text(at, now: now) + "更新列表")
+        }
+        if parts.isEmpty, quota.isAvailable, !hasBalanceToken, let at = quota.lastSuccessAt ?? quota.checkedAt {
+            parts.append("上次查余额：" + Ago.text(at, now: now))
+        }
+        if parts.isEmpty, let at = verifiedAt(now: now) { parts.append("旧记录，检查方式不详（" + Ago.text(at, now: now) + "）") }
+        if let at = answeredAt(now: now) { parts.append("上次对话成功：" + Ago.text(at, now: now)) }
+        return parts.isEmpty ? "还没验过" : parts.joined(separator: " · ")
+    }
+
+    /// The newest try confirmed nothing: why, in the owner's words; nil when the last word was a good one.
+    func unconfirmed(now: Date) -> String? {
+        let said = ["unreachable": "连不上站点", "temporary": "站点暂时连不上", "site_error": "站点出错了",
+                    "queued_out": "要排队", "no_list": "站点返回空目录", "gateway": "中间网关拦下了",
+                    "access": "站点没能验证", "unconfirmed": "回复不能确认钥匙"]
+        guard let lastTry, let why = said[lastTry.result], let tried = real(lastTry.at, now) else { return nil }
+        if grace(now: now) { return nil }
+        return lastTry.misses > 0 || tried >= (verifiedAt(now: now) ?? .distantPast) ? why : nil
+    }
+
+    func grace(now: Date) -> Bool {
+        guard let lastTry, lastTry.grace, lastTry.misses == 1, ["temporary", "unreachable"].contains(lastTry.result),
+              let at = real(lastTry.proof, now), now.timeIntervalSince(at) <= Standard.verifiedFor else { return false }
+        return true // all other requirements for green are still checked below
+    }
+
+    /// Current, old and unknown among these: whether that is good enough for green.
+    private func grade(_ names: [String], answering: Bool) -> KeyState? {
+        let eras = names.map { ($0, Standard.era($0)) }
+        if eras.contains(where: { $0.1 == .current }) { return nil }
+        let old = eras.filter { $0.1 == .old }.map(\.0)
+        if old.isEmpty { return nil }
+        if eras.contains(where: { $0.1 == .unknown }) {
+            return KeyState(kind: .limited, tag: "新型号待确认", why: "新型号待确认：只认得出旧的 " + Standard.few(old))
+        }
+        return KeyState(kind: .limited, tag: "只剩旧模型", why: (answering ? "能答话的只有旧模型：" : "只剩旧模型：") + Standard.few(old))
+    }
+
+    /// What the latest full list alone already settles.
+    func catalogShortfall() -> KeyState? {
+        guard !models.isEmpty else { return nil }
+        let chat = models.filter(Standard.isChat)
+        if chat.isEmpty { return KeyState(kind: .limited, tag: "没查到对话模型", why: "没查到可用的对话模型") }
+        return grade(chat, answering: false)
+    }
+
+    /// Why a key that has worked still does not get a green light; nil when it does.
+    func shortfall(now: Date) -> KeyState? {
+        if let why = unconfirmed(now: now) {
+            return KeyState(kind: .unverified, tag: "没验证通过", why: "这次没验证通过（" + why + "），下轮重查")
+        }
+        guard let seen = verifiedAt(now: now), now.timeIntervalSince(seen) <= Standard.verifiedFor else {
+            return KeyState(kind: .unverified, tag: "过期", why: verifiedAt(now: now).map { "上次验过是" + Ago.text($0, now: Standard.now) + "，太久了，等重新验" }
+                            ?? "还没有验证记录，等下一次验")
+        }
+        if tier == .free { return KeyState(kind: .limited, tag: "免费账号", why: "免费账号：可能限速、限模型") }
+        if let lacking = catalogShortfall() { return lacking }
+        if models.isEmpty && proven.filter(Standard.isChat).isEmpty {
+            return KeyState(kind: .limited, tag: "没查到对话模型", why: "没查到可用的对话模型")
+        }
+        if !isDirect {
+            let recent = fresh(now: now)
+            if recent.isEmpty {
+                let last = answers(now: now).first
+                return KeyState(kind: .unverified, tag: "过期", why: last.map { "待重验：" + $0.name + " 上次答过是 " + Ago.text($0.at, now: Standard.now) }
+                                ?? "现在列出的模型还没有对话成功过")
+            }
+            if let lacking = grade(recent, answering: true) { return lacking }
+        } else if models.isEmpty, let lacking = grade(proven, answering: false) {
+            return lacking
+        }
+        let listed = Set(models)
+        let down = (usable?.failed ?? []).filter {
+            ["arrears", "quota_used", "upstream_broke", "rate_limited"].contains($0.cause) && (listed.isEmpty || listed.contains($0.name))
+                && Standard.isChat($0.name) && !Standard.isOld($0.name) && $0.name != "models"
+        }.map(\.name)
+        if !down.isEmpty {
+            return KeyState(kind: .limited, tag: "部分可用", why: "有些模型现在用不了（欠费或要排队）：" + Standard.few(down))
+        }
+        if tier == .unknown && FreeTier.known(hostText) {
+            return KeyState(kind: .limited, tag: "套餐未知", why: "套餐未知")
+        }
+        return nil
+    }
+}
+
 /// Can this key be used, as far as anyone has actually seen.
 struct KeyState: Equatable {
     enum Kind: Int, Comparable {
-        /// A real request answered; never asked (at most the key was checked); cannot be used.
-        case good, unverified, stuck, empty, dead, missing
+        /// Good to take now; works with a catch; not shown to work lately; cannot be used.
+        case good, limited, unverified, stuck, empty, dead, missing
         static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
     }
     var kind: Kind
@@ -1192,10 +1676,13 @@ struct KeyState: Equatable {
     var tag: String?
     var why = ""
     var usable: Bool { kind == .good }
+    /// Worth offering only when nothing is green: it works with a catch, or it worked and needs checking again.
+    var secondBest: Bool { kind == .limited || kind == .unverified && (tag == "过期" || tag == "没验证通过") }
     var broken: Bool { kind > .unverified }
     var word: String {
         switch kind {
         case .good: tag ?? "能用"
+        case .limited: tag ?? "受限"
         case .unverified: tag ?? "没测过"
         case .stuck: "用不了"
         case .empty: tag ?? "没钱了"
@@ -1206,6 +1693,18 @@ struct KeyState: Equatable {
 }
 
 extension KeyItem {
+    /// Nothing paid in, on an account known to be free: what there is to use is said separately.
+    var freeState: KeyState {
+        let daily = quota.details.first { $0.name == "今天免费模型还能用" && $0.remaining > 0 }
+        return KeyState(kind: .limited, tag: "免费账号", why: "付费余额为 0，免费额度" + (daily.map { "可用（今天还有 \(Int($0.remaining)) 次）" } ?? "待确认"))
+    }
+
+    /// "还有 10 次", with no claim about how it was come by.
+    var packText: String {
+        quota.details.filter { ["次", "积分", "tokens"].contains($0.unit) && $0.remaining > 0 }
+            .map { "\(Int($0.remaining)) " + $0.unit }.joined(separator: "、")
+    }
+
     /// Money left to spend in the main currency; nil when nobody can say.
     var money: Double? {
         let q = quota
@@ -1225,16 +1724,38 @@ extension KeyItem {
         return !usable.models.isEmpty || usable.history.contains { $0.at != nil }
     }
 
-    var state: KeyState { state(now: Date()) }
+    var state: KeyState { state(now: Standard.time(phoneOwn: isPhoneOwn)) }
+    /// For ordering rows only, so a light running out does not move a row under the finger.
+    var sortState: KeyState { state(now: Standard.sortTime(phoneOwn: isPhoneOwn)) }
 
     /// Order matters: switched off, expired, the latest refusal, repeated failures, and only then money and proof.
     func state(now: Date) -> KeyState {
         if missingURL { return KeyState(kind: .missing, tag: "缺网址", why: "缺网址，补上才能用") }
-        if quota.platformAvailable == false { return KeyState(kind: .stuck, tag: "停用", why: "站点把它停用了") }
+        if let alive, !alive.ok, let reason = alive.cause {
+            if ["paused", "paused_resume"].contains(reason) {
+                return KeyState(kind: .dead, tag: "已暂停", why: "站点已暂停这把钥匙" + (reason == "paused_resume" ? "，可到控制台恢复" : ""))
+            }
+            if ["key_invalid", "revoked"].contains(reason) {
+                return KeyState(kind: .dead, tag: "失效", why: "Key 失效了，换一把")
+            }
+        }
+        if quota.platformAvailable == false { return KeyState(kind: .limited, tag: "停用", why: "站点暂停了账户服务") }
         if [expiresAt, quota.expiresAt].compactMap({ $0 }).contains(where: { $0 <= now }) {
             return KeyState(kind: .dead, tag: "过期了", why: "已经过期，换一把")
         }
-        // A balance read after a refusal proves the key (or the top-up) again.
+        let restrictions = ["source": "来源 IP、地区或风控限制", "group": "账户、项目或分组权限受限",
+                            "model": "模型权限受限或型号不可用", "quota_model": "模型额度用完了",
+                            "quota_daily": "今天的次数用完了", "quota_used": "可用额度不足"]
+        if let result = lastTry?.result, let why = ReadVerdict.scopeTitles[result] ?? restrictions[result] {
+            return KeyState(kind: .limited, tag: "受限", why: why)
+        }
+        if lastTry?.result == "refused", alive?.cause == "arrears" {
+            return KeyState(kind: .empty, tag: "欠费", why: "站点提示余额不足或欠费")
+        }
+        if let why = unconfirmed(now: now) {
+            return KeyState(kind: .unverified, tag: "没验证通过", why: "这次没验证通过（" + why + "），下轮重查")
+        }
+        // Only a later payment reading can resolve a billing refusal.
         func overtaken(_ at: Date?) -> Bool {
             guard quota.isAvailable, !quota.stale else { return false }
             guard let at else { return true }
@@ -1242,20 +1763,34 @@ extension KeyItem {
         }
         let keyCauses = ["revoked", "key_invalid"], moneyCauses = ["arrears", "quota_used"]
         var cause: String?
-        if let usable, !usable.ok, usable.cause != "too_large" {  // a size refusal is about one request
+        // A size refusal is about one request; a model gone from the list is the list's business, not a refusal.
+        let gone = !models.isEmpty && !(usable?.failed.isEmpty ?? true)
+            && !["revoked", "key_invalid"].contains(usable?.cause ?? "") && !(usable?.failed ?? []).contains { models.contains($0.name) }
+        if let usable, !usable.ok, !gone, usable.cause != "too_large", usable.cause != "no_model" || !usable.failed.isEmpty {
             let named = usable.cause ?? "bad_request"
             let outdated = overtaken(usable.at) && (keyCauses.contains(named) || moneyCauses.contains(named) && hasMoney)
             if !outdated { cause = named }
         }
+        // What a free read concluded about the key is kept apart from what requests showed, and wins when newer.
+        if cause == nil, let alive, !alive.ok, let at = alive.at, at <= now.addingTimeInterval(Standard.skew),
+           at >= (verifiedAt(now: now) ?? .distantPast) { cause = alive.cause ?? "key_invalid" }
         if cause == nil && health.state == "error" && !overtaken(health.checkedAt)
             && (usable?.ok != true || (health.checkedAt ?? .distantPast) > (usable?.at ?? .distantPast)) {
             cause = "key_invalid"
         }
         if let cause {
-            if keyCauses.contains(cause) || cause == "group_revoked" && !hasMoney {
+            if let why = ReadVerdict.scopeTitles[cause] { return KeyState(kind: .limited, tag: "受限", why: why) }
+            if cause == "group_revoked" || cause == "region" || cause == "quota_used" {
+                return KeyState(kind: .limited, tag: "受限", why: cause == "group_revoked" ? "分组权限受限" : cause == "region" ? "地区受限" : "可用额度不足")
+            }
+            if ["paused", "paused_resume"].contains(cause) {
+                return KeyState(kind: .dead, tag: "已暂停", why: "站点已暂停这把钥匙" + (cause == "paused_resume" ? "，可到控制台恢复" : ""))
+            }
+            if keyCauses.contains(cause) {
                 return KeyState(kind: .dead, tag: "失效", why: "Key 失效了，换一把")
             }
             if moneyCauses.contains(cause) && !hasMoney {
+                if tier == .free && (money ?? 0) >= 0 { return freeState }
                 return KeyState(kind: .empty, tag: "没钱了", why: "没钱了，充值以后才能用")
             }
             let reason = switch cause {
@@ -1283,21 +1818,34 @@ extension KeyItem {
                 return KeyState(kind: .empty, tag: "欠费",
                                 why: "账户欠费 " + QuotaFormat.amount(-left, unit: quota.unit) + "，充值以后才能用")
             }
-            if !hasPack { return KeyState(kind: .empty, tag: "没钱了", why: "没钱了，充值以后才能用") }
-        }
-        if !chatted && isDirect {
-            // A vendor key is never grey: either a real model list came back for it, or it cannot be used.
-            guard usable?.ok == true, usable?.listed == true else {
-                return KeyState(kind: .stuck, tag: "没验过", why: "还没拿到过模型列表，下次查余额时会再验")
+            if tier == .free { return freeState }
+            if tier == .unknown && !hasPack {
+                return KeyState(kind: .limited, tag: "套餐未知", why: "付费余额为 0，免费额度待确认")
             }
+            if !hasPack { return KeyState(kind: .empty, tag: "没钱了", why: "付费余额为 0，充值以后才能用") }
+        }
+        // Never worked yet and the last try confirmed nothing: say that, not that it was never tried.
+        if !chatted, listReadAt == nil, let why = unconfirmed(now: now) {
+            return KeyState(kind: .unverified, tag: "没验证通过", why: "这次没验证通过（" + why + "），下轮重查")
+        }
+        if !chatted && isDirect && listReadAt == nil && usable?.listed != true {
+            // No list is not a refusal: say so, and wait for the next read.
+            return KeyState(kind: .unverified, tag: listMissed ? "没拿到列表" : "没测过",
+                            why: listMissed ? "本次没拿到模型列表，下次再读" : "还没读到过模型列表")
         }
         if !chatted && !isDirect {
+            // The list alone can already say there is nothing worth taking.
+            if listReadAt != nil, verifiedAt(now: now) != nil, let lacking = catalogShortfall() { return lacking }
             return usable?.ok == true || quota.isAvailable && !quota.stale
                 ? KeyState(kind: .unverified, tag: "只验过", why: "只验过钥匙或余额，还没发过对话")
                 : KeyState(kind: .unverified, tag: "没测过", why: "还没测过能不能用")
         }
+        if let catch_ = shortfall(now: now) { return catch_ }
+        if grace(now: now), let at = lastTry?.proof {
+            return KeyState(kind: .good, tag: "待复查", why: "刚才一次没读成，上次确认在" + Ago.text(at, now: Standard.now))
+        }
         // It works; a short word warns about what may still get in the way.
-        if money != nil && !hasMoney && hasPack { return KeyState(kind: .good, tag: "剩次数", why: "钱花完了，只剩赠送的次数") }
+        if money != nil && !hasMoney && hasPack { return KeyState(kind: .good, tag: "剩次数", why: "付费余额为 0，还有 " + packText) }
         if hasMoney, let left = money, left < 1, ["USD", "CNY"].contains(quota.unit ?? ""),
            (quota.otherWallet?.remaining ?? 0) < 1 {
             return KeyState(kind: .good, tag: "快没钱",
@@ -1361,8 +1909,8 @@ enum Wall {
 
     private static func tiles(_ items: [KeyItem]) -> [Tile] {
         func order(_ a: KeyItem, _ b: KeyItem) -> Bool {
-            (a.state.kind.rawValue, a.tier.rawValue, -(a.money ?? 0), a.bestSpeed, a.displayName, a.maskedKey)
-                < (b.state.kind.rawValue, b.tier.rawValue, -(b.money ?? 0), b.bestSpeed, b.displayName, b.maskedKey)
+            (a.sortState.kind.rawValue, a.tier.rawValue, -(a.money ?? 0), a.bestSpeed, a.displayName, a.maskedKey)
+                < (b.sortState.kind.rawValue, b.tier.rawValue, -(b.money ?? 0), b.bestSpeed, b.displayName, b.maskedKey)
         }
         return Dictionary(grouping: items, by: { $0.missingURL ? $0.id : $0.hostText }).compactMap { id, keys -> Tile? in
             let sorted = keys.sorted(by: order)
@@ -1377,7 +1925,7 @@ enum Wall {
     /// `shown` fits two rows; when anything is left over the last place is kept for "另外 N 家".
     static func group(_ items: [KeyItem], official: Bool) -> (shown: [Tile], rest: [Tile]) {
         let all = tiles(members(items, official: official))
-        let front = all.filter { !$0.state.broken || $0.state.kind == .stuck && $0.best.hasMoney }
+        let front = all.filter { !$0.best.sortState.broken || $0.best.sortState.kind == .stuck && $0.best.hasMoney }
         let room = all.count > front.count || front.count > perGroup ? perGroup - 1 : perGroup
         let shown = Array(front.prefix(room))
         let taken = Set(shown.map(\.id))
@@ -1392,14 +1940,16 @@ enum Wall {
         })
     }
 
-    static func counts(_ items: [KeyItem]) -> (usable: Int, untested: Int, broken: Int) {
-        let states = items.filter { $0.isKey && !$0.isExtraCopy }.map(\.state)
-        return (states.filter(\.usable).count, states.filter { $0.kind == .unverified }.count, states.filter(\.broken).count)
+    static func counts(_ items: [KeyItem]) -> (usable: Int, limited: Int, untested: Int, broken: Int) {
+        // The same sorting as the library's pills, so the two screens never disagree.
+        let by = Shelf.counts(items.filter { $0.isKey && !$0.isExtraCopy })
+        return (by[.good] ?? 0, by[.limited] ?? 0, by[.untested] ?? 0, (by[.arrears] ?? 0) + (by[.dead] ?? 0))
     }
 
     /// Unusable keys, one line per site and reason.
     static func problems(_ items: [KeyItem]) -> [Tile] {
-        let bad = items.filter { $0.isKey && !$0.isExtraCopy && $0.state.broken }
+        // What the pills and the ring call failed or out of money, and nothing else.
+        let bad = items.filter { $0.isKey && !$0.isExtraCopy && [.dead, .arrears].contains(Shelf.bucket($0.state)) }
         return Dictionary(grouping: bad, by: { ($0.missingURL ? $0.id : $0.hostText) + "|" + $0.state.why }).map { id, keys in
             let sorted = keys.sorted { $0.maskedKey < $1.maskedKey }
             return Tile(id: id, best: sorted[0], keys: sorted, state: sorted[0].state)
@@ -1415,7 +1965,7 @@ enum Tier: Int, Comparable {
     var sentence: String {
         switch self {
         case .paid: "付费账号：可以用高级模型"
-        case .free: "免费账号：只能用免费模型"
+        case .free: "免费账号：可能限速、限模型"
         case .unknown: "付费还是免费查不出来"
         }
     }
@@ -1433,15 +1983,10 @@ extension KeyItem {
         }
         if let paidIn = q.details.first(where: { $0.name == "充值余额" }) {
             if paidIn.remaining > 0 { return .paid }
-            if q.details.contains(where: { $0.name == "有效赠金" && $0.remaining > 0 }) { return .free }
+            if q.details.contains(where: { $0.name == "有效赠金" && $0.remaining > 0 }) { return .unknown }
         }
-        if money != nil && !hasMoney && q.details.contains(where: { ["次", "积分", "tokens"].contains($0.unit) && $0.remaining > 0 }) {
-            return .free
-        }
+        // A call pack is what is left to use, and one refused model is one model: neither says the account is free.
         if hasMoney { return .paid }
-        if usable?.ok == true && usable?.failed.contains(where: { ["arrears", "quota_used"].contains($0.cause) }) == true {
-            return .free
-        }
         return .unknown
     }
 }
@@ -1496,7 +2041,7 @@ enum Shelf {
         switch state.kind {
         case .good: .good
         // Grey is only for a relay nobody has tested; a key with no address simply cannot be used.
-        case .stuck, .missing: .limited
+        case .limited, .stuck, .missing: .limited
         case .empty: .arrears
         case .unverified: .untested
         case .dead: .dead
@@ -1504,6 +2049,12 @@ enum Shelf {
     }
 
     static func keys(_ items: [KeyItem]) -> [KeyItem] { items.filter { $0.isKey && !$0.isExtraCopy } }
+
+    /// Keys with nothing proven wrong that still want looking at.
+    static func pending(_ items: [KeyItem]) -> (limited: Int, untested: Int) {
+        let by = counts(keys(items))
+        return (by[.limited] ?? 0, by[.untested] ?? 0)
+    }
 
     static func counts(_ keys: [KeyItem]) -> [Bucket: Int] {
         keys.reduce(into: [:]) { $0[bucket($1.state), default: 0] += 1 }
@@ -1539,7 +2090,9 @@ enum Shelf {
     }
 
     /// The key a group's menu may offer to copy: the first of the rows on screen that works, or none.
-    static func best(of rows: [KeyItem]) -> KeyItem? { rows.first { $0.state.usable } }
+    static func best(of rows: [KeyItem]) -> KeyItem? {
+        rows.first { $0.state.usable } ?? rows.first { $0.state.secondBest }
+    }
 
     /// Platform name, model name or tag.
     static func matches(_ item: KeyItem, _ search: String) -> Bool {
@@ -1556,16 +2109,17 @@ enum Shelf {
         /// The rows the current filter and search leave.
         let rows: [KeyItem]
         var usable: Int { all.filter { $0.state.usable }.count }
+        var sortedUsable: Int { all.filter { $0.sortState.usable }.count }
     }
 
     static func groups(_ items: [KeyItem], official: Bool, only: Bucket? = nil, search: String = "") -> [Group] {
         let side = keys(items).filter { $0.isDirect == official }
         return Dictionary(grouping: side, by: { $0.missingURL ? "缺网址" : $0.hostText }).compactMap { id, members -> Group? in
             let sorted = members.sorted {
-                ($0.state.kind.rawValue, -($0.money ?? 0), $0.maskedKey) < ($1.state.kind.rawValue, -($1.money ?? 0), $1.maskedKey)
+                ($0.sortState.kind.rawValue, -($0.money ?? 0), $0.maskedKey) < ($1.sortState.kind.rawValue, -($1.money ?? 0), $1.maskedKey)
             }
             let rows = sorted.filter { (only == nil || bucket($0.state) == only) && matches($0, search) }
             return rows.isEmpty ? nil : Group(id: id, all: sorted, rows: rows)
-        }.sorted { (-$0.usable, -$0.all.count, $0.id) < (-$1.usable, -$1.all.count, $1.id) }
+        }.sorted { (-$0.sortedUsable, -$0.all.count, $0.id) < (-$1.sortedUsable, -$1.all.count, $1.id) }
     }
 }

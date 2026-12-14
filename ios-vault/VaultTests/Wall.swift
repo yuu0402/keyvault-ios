@@ -5,9 +5,12 @@ import ImageIO
 // V32: the review's counter-examples against the home wall, states and money. Synthetic data only.
 @main struct WallChecks {
     static func key(_ id: String, _ host: String, _ json: String = "") throws -> KeyItem {
-        let text = #"{"id":"\#(id)","kind":"api_key","label":"\#(host)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(id)"\#(json)}"#
-        return try JSONDecoder().decode(KeyItem.self, from: Data(text.utf8))
+        // Green needs a recent verification; these fixtures are all "just seen".
+        let seen = json.contains("\"alive\"") ? "" : #","alive":{"at":"\#(seen)","ok":true}"#
+        let text = #"{"id":"\#(id)","kind":"api_key","label":"\#(host)","base_url":"https://\#(host)/v1","masked_key":"sk-a…\#(id)"\#(json)\#(seen)}"#
+        return try JSONDecoder().decode(KeyItem.self, from: freshened(text))
     }
+    static let seen = ISO8601DateFormatter().string(from: Date())
     static func money(_ left: Double, _ unit: String = "CNY", kind: String = "balance", extra: String = "") -> String {
         #","quota":{"state":"available","unit":"\#(unit)","remaining":\#(left),"kind":"\#(kind)"\#(extra)}"#
     }
@@ -17,10 +20,10 @@ import ImageIO
         money(left, "USD", kind: "spendable", extra: #","limited_by":"\#(by)","checked_at":"\#(at)","details":[{"name":"账户里剩的充值","unit":"USD","remaining":\#(wallet),"total":25}]"#
               + (account.map { #","account":"\#($0)""# } ?? ""))
     }
-    static let ok = #","usable":{"ok":true,"models":[{"name":"glm-5","first_ms":400}]}"#
+    static let ok = #","usable":{"ok":true,"models":[{"name":"glm-5","first_ms":400,"at":"\#(seen)"}]}"#
     static let listed = #","usable":{"ok":true,"models":[]}"#
     static func failed(_ cause: String) -> String { #","usable":{"ok":false,"cause":"\#(cause)","models":[]}"# }
-    static let steady = #","stability":{"grade":"stable","rank":0,"ok":5,"sent":5,"models":[{"name":"glm-5","ok":5,"sent":5,"grade":"stable"}]}"#
+    static let steady = #","stability":{"grade":"stable","rank":0,"ok":5,"sent":5,"models":[{"name":"glm-5","ok":5,"sent":5,"grade":"stable","at":"\#(seen)"}]}"#
     static func state(_ host: String, _ json: String) -> KeyState { try! key("z", host, json).state }
 
     static func png(_ side: Int) -> Data {
@@ -61,20 +64,21 @@ import ImageIO
 
         // 5: green only for what a real request showed.
         // Official keys have two states: a real model list came back, or unusable. Never grey.
-        let verified = #","usable":{"ok":true,"listed":true,"models":[]}"#
+        let verified = #","usable":{"ok":true,"listed":true,"models":[]},"models":["deepseek-v4"]"#
         precondition(state("api.deepseek.com", money(8) + verified).kind == .good && state("api.deepseek.com", money(8) + verified).why == "能读取模型列表")
-        precondition(state("api.deepseek.com", verified).kind == .good && state("api.perplexity.ai", failed("region")).broken)
-        precondition(state("api.deepseek.com", money(8) + listed).kind == .stuck && state("api.deepseek.com", money(8) + listed).tag == "没验过")
-        precondition(state("api.deepseek.com", "").kind == .stuck)
+        precondition(state("api.deepseek.com", verified).kind == .good && state("api.perplexity.ai", failed("region")).kind == .limited)
+        // A vendor with no model to name is not green, and not condemned either.
+        precondition(state("api.deepseek.com", money(8) + listed).kind == .limited && state("api.deepseek.com", money(8) + listed).tag == "没查到对话模型")
+        precondition(state("api.deepseek.com", "").kind == .limited)
         precondition(state("relay.example", money(8) + verified).kind == .unverified, "a relay needs a real request")
         precondition(state("relay.example", "").kind == .unverified && state("relay.example", "").tag == "没测过")
         precondition(state("api.deepseek.com", #","usable":{"ok":true,"models":[],"history":[{"name":"deepseek-v4","at":"2026-12-01T00:00:00+00:00"}]}"#).kind == .good)
         precondition(state("relay.example", #","usable":{"ok":true,"models":[],"history":[{"name":"deepseek-v4"}]}"#).kind == .unverified)
-        precondition(state("relay.example", money(5, extra: #","platform_available":false"#) + ok + steady).kind == .stuck)
+        precondition(state("relay.example", money(5, extra: #","platform_available":false"#) + ok + steady).kind == .limited)
         precondition(state("relay.example", ok + steady + #","expires_at":"2020-01-01T00:00:00Z""#).word == "过期了")
         precondition(state("relay.example", ok + #","stability":{"grade":"blocked","models":[]}"#).kind == .stuck)
         // The newest refusal wins over an old success, unless a later balance read proves the key again.
-        for cause in ["region", "rate_limited", "key_invalid"] {
+        for cause in ["rate_limited", "key_invalid"] {
             precondition(state("api.deepseek.com", failed(cause)).broken, cause)
         }
         let refusedThenRead = money(8, extra: #","checked_at":"2026-12-13T09:00:00+00:00""#)
@@ -87,14 +91,15 @@ import ImageIO
         precondition(!state("relay.example", failed("too_large")).broken)
         print("PASS three states: proven, unproven, unusable")
 
-        precondition(state("relay.example", money(50) + failed("region")).tag == "有钱用不了")
+        precondition(state("relay.example", money(50) + failed("region")).tag == "受限")
         precondition(state("relay.example", money(-0.02, "USD") + failed("arrears")).kind == .empty)
         precondition(state("relay.example", failed("revoked")).tag == "失效")
         precondition(state("openrouter.ai", router(0.03, 0.03) + ok).tag == "快没钱")
         precondition(state("openrouter.ai", router(0, 6, by: "key") + ok).tag == "上限用完")
         precondition(state("openrouter.ai", router(-2, -2) + ok).tag == "欠费")
         let pack = state("open.bigmodel.cn", money(0, extra: #","details":[{"name":"资源包","unit":"次","remaining":100}]"#) + ok)
-        precondition(pack.kind == .good && pack.tag == "剩次数")
+        precondition(pack.kind == .limited && pack.tag == "套餐未知", "a known free-tier vendor with no sign either way asks the owner")
+        precondition(state("open.bigmodel.cn", money(0, extra: #","details":[{"name":"资源包","unit":"次","remaining":100}]"#) + ok + #","tags":["免费"]"#).tag == "免费账号", "the owner's mark does")
         print("PASS money reasons, key cap apart from account debt")
 
         // 11: any positive figure is money; a known zero is not the same as unknown.
@@ -108,20 +113,24 @@ import ImageIO
 
         // The wall: stuck money is shown but not added; counts in three parts.
         let fine = try key("fine", "relay.example", money(20) + ok + steady)
-        let held = try key("held", "held.example", money(50) + failed("region"))
+        let held = try key("held", "held.example", money(50) + failed("rate_limited"))
         let grey = try key("grey", "grey.example", money(3))
         let dead = try key("dead", "dead.example", failed("key_invalid"))
         let debt = try key("debt", "debt.example", money(-1) + failed("arrears"))
         let everyone = [fine, held, grey, dead, debt]
         precondition(Wall.money(everyone, official: false).totals == ["CNY": 23])
-        precondition(Wall.counts(everyone) == (1, 1, 3))
+        precondition({ let c = Wall.counts(everyone); return (c.usable, c.limited, c.untested, c.broken) == (1, 1, 1, 2) }())
         let group = Wall.group(everyone, official: false)
         precondition(group.shown.map(\.id) == ["relay.example", "grey.example", "held.example"])
         precondition(Set(group.rest.map(\.id)) == ["dead.example", "debt.example"])
-        precondition(Wall.problems(everyone).count == 3)
+        precondition(Wall.problems(everyone).count == 2, "failed and out of money only, as the ring and pills count them")
         precondition(Simple.recommend(everyone, want: .all, limit: 12).map(\.id) == ["fine"], "grey is never offered")
         let verifiedOnly = try key("vo", "api.deepseek.com", money(5) + #","usable":{"ok":true,"listed":true,"models":[]}"#)
-        precondition(Simple.recommend([verifiedOnly], want: .all).map(\.id) == ["vo"], "verified by its list, so it can be copied")
+        precondition(!verifiedOnly.state.usable && Simple.recommend([verifiedOnly], want: .all).isEmpty,
+                     "listed without a model is not a recommendation")
+        let withModels = try key("vm", "api.deepseek.com", money(5) + #","models":["deepseek-chat"],"usable":{"ok":true,"listed":true,"models":[]}"#)
+        precondition(withModels.state.usable && Simple.recommend([withModels], want: .all).map(\.id) == ["vm"],
+                     "a verified vendor with a usable list is recommended")
         precondition(Simple.recommend([verifiedOnly], want: .claude).isEmpty)
         print("PASS wall totals, counts and recommendations")
 
@@ -154,7 +163,7 @@ import ImageIO
         print("PASS icon limits")
 
         // V33: the library puts every key in exactly one bucket and keeps the two sides apart.
-        let broke = try key("broke", "relay.example", money(0) + ok)
+        let broke = try key("broke", "relay.example", money(0) + ok + #","tags":["付费"]"#)
         let copyOf = try key("twin", "relay.example", ok + #","duplicate_of":"fine""#)
         let shelf = [fine, held, grey, dead, debt, broke, copyOf, try key("ds", "api.deepseek.com", money(3) + ok + #","models":["deepseek-v4"],"tags":["备用"]"#)]
         let all = Shelf.keys(shelf)

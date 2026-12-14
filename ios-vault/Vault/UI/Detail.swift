@@ -10,6 +10,7 @@ struct Detail: View {
     @State private var checking = false
     @State private var selection = ""
     @State private var asking = false
+    @State private var confirmingPlan = false
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
@@ -55,8 +56,9 @@ struct Detail: View {
                 if !item.missingURL {
                     // The whole of what gets copied, path included.
                     copyRow("接口地址", item.baseURL.replacingOccurrences(of: "https://", with: "")) { model.copyAddress(item) }
-                    Button { Task { await model.copyPair(item) } } label: { Text("复制地址和 Key") }
-                        .disabled(!model.canAct)
+                    Button { Task { await model.copyPair(item) } } label: {
+                        Text(model.readOnly(item) ? AppModel.needsMac : "复制地址和 Key")
+                    }.disabled(!model.canAct || model.readOnly(item))
                 } else {
                     LabeledContent("接口地址", value: "未填")
                 }
@@ -173,9 +175,23 @@ struct Detail: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Button("复制地址和 Key", systemImage: "doc.on.doc") { Task { await model.copyPair(item) } }
-                .buttonStyle(.bordered).controlSize(.small).disabled(!model.canAct)
+            Button(model.readOnly(item) ? AppModel.needsMac : "复制地址和 Key", systemImage: "doc.on.doc") {
+                Task { await model.copyPair(item) }
+            }.buttonStyle(.bordered).controlSize(.small).disabled(!model.canAct || model.readOnly(item))
         }.padding(.vertical, 2)
+    }
+
+    /// Queued, skipped and why, or what the last free read came to when it settled nothing.
+    private func readingLine(_ item: KeyItem) -> String? {
+        if model.readOnly(item) { return nil }  // the buttons say it, and the line below says from when
+        guard !item.isPhoneOwn else { return item.listMissed ? "本次没拿到列表" : nil }
+        if model.rechecking { return "Mac 正在排队重查" }
+        if !item.watch { return "不自动查：这把的监控关着" }
+        if item.missingURL { return "不自动查：没填网址" }
+        let said = ["no_list": "本次没拿到列表", "unreachable": "这次没连上站点", "site_error": "站点这次出错了",
+                    "queued_out": "这次要排队，没读到", "access": "这次没能验证", "temporary": "站点这次暂时连不上", "gateway": "这次被网关拦下了",
+                    "unconfirmed": "这次没验证通过，下轮重查"]
+        return item.lastTry.flatMap { said[$0.result] }
     }
 
     /// No row that leads to an empty page: there must be a list, a record, or something to press.
@@ -199,9 +215,10 @@ struct Detail: View {
 
     private func copyButton(_ item: KeyItem) -> some View {
         Button { Task { await model.copyKey(item) } } label: {
-            Label("复制 Key", systemImage: "doc.on.doc").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+            Label(model.readOnly(item) ? AppModel.needsMac : "复制 Key", systemImage: "doc.on.doc")
+                .font(.headline).frame(maxWidth: .infinity, minHeight: 34)
         }
-        .controlSize(.large).disabled(!model.canAct).accessibilityIdentifier("copy-key")
+        .controlSize(.large).disabled(!model.canAct || model.readOnly(item)).accessibilityIdentifier("copy-key")
     }
 
     private func headline(_ item: KeyItem, _ state: KeyState) -> some View {
@@ -210,13 +227,38 @@ struct Detail: View {
             Text(item.displayName).font(.title2.weight(.bold)).multilineTextAlignment(.center)
             // Which of this vendor's keys it is, and what the account may use: two facts, one line.
             Text([item.maskedKey.isEmpty ? nil : "尾号 " + String(item.maskedKey.suffix(4)),
-                  item.tier.tag.map { $0 == "付费" ? "付费账号" : "免费账号，只能用免费模型" }]
+                  item.tier.tag.map { $0 + "账号" }]
                 .compactMap { $0 }.joined(separator: " · "))
                 .font(.subheadline).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 Circle().fill(LightColor.of(state.kind)).frame(width: 8, height: 8)
                 Text(state.why.isEmpty ? state.word : state.why).font(.subheadline).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(.center).accessibilityIdentifier("why")
+            }
+            Text(item.verifiedText).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .accessibilityIdentifier("verified-when")
+            if let line = readingLine(item) {
+                Text(line).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("read-line")
+            }
+            if let synced = model.syncedText, !item.isPhoneOwn {
+                Text(synced).font(.footnote).foregroundStyle(Palette.warn).accessibilityIdentifier("synced")
+            }
+            // Which model answered, and when: each has its own seven days.
+            if !item.isDirect && !item.answers(now: Standard.now).isEmpty {
+                VStack(spacing: 2) {
+                    ForEach(item.answers(now: Standard.now).prefix(4), id: \.name) { line in
+                        Text(line.name + " · " + Ago.text(line.at, now: Standard.now) + "答过")
+                    }
+                }.font(.caption.monospaced()).foregroundStyle(.secondary).accessibilityIdentifier("answers")
+            }
+            if item.isKey && item.tier == .unknown {
+                Button("确认套餐") { confirmingPlan = true }
+                    .buttonStyle(.bordered).disabled(model.readOnly(item)).accessibilityIdentifier("confirm-plan")
+                    .confirmationDialog("这个账号是付费还是免费？", isPresented: $confirmingPlan, titleVisibility: .visible) {
+                        Button("付费账号") { Task { await model.setPlan(item, "付费") } }
+                        Button("免费账号") { Task { await model.setPlan(item, "免费") } }
+                        Button("取消", role: .cancel) {}
+                    }
             }
             if item.money != nil || item.quota.isAvailable && item.quota.unlimited {
                 Text(bigMoney(item)).font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
@@ -250,7 +292,9 @@ struct Detail: View {
 
     private func modelCount(_ item: KeyItem) -> String {
         let works = item.modelRecord.works.count
-        return works > 0 ? "\(works) 个能用" : item.offered.isEmpty ? "" : "列出 \(item.offered.count) 个"
+        // A key that is not proven today does not claim models work today.
+        if works > 0 { return item.state.usable || item.state.kind == .limited ? "\(works) 个能用" : "曾用过 \(works) 个" }
+        return item.offered.isEmpty ? "" : "列出 \(item.offered.count) 个"
     }
 
     private func detailPage(_ title: String, @ViewBuilder content: () -> some View) -> some View {
